@@ -1,0 +1,87 @@
+From 1ee1275c8f651104a394ff690908509bedef4a0d Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Thu, 19 Nov 2026 08:21:58 +0700
+Subject: [PATCH 51/52] arm64: dts: qcom: sm8250-samsung-gts7xl: digital
+ microphones
+
+Stock va-macro: DMIC0/1 on the LPI dmic01 pins, micbias supply pm8150_s4,
+600 kHz. Add the VA capture back end and a MultiMedia3 front end, as on
+qrb5165-rb5.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sm8250-samsung-gts7xl.dts   | 37 +++++++++++++++++++
+ 1 file changed, 37 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+index ee1bdcd29..2b3b53071 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+@@ -994,6 +994,10 @@ dai@0 {
+ 	dai@1 {
+ 		reg = <MSM_FRONTEND_DAI_MULTIMEDIA2>;
+ 	};
++
++	dai@2 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA3>;
++	};
+ };
+ 
+ &qupv3_id_0 {
+@@ -1052,6 +1056,14 @@ cpu {
+ 		};
+ 	};
+ 
++	mm3-dai-link {
++		link-name = "MultiMedia3";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA3>;
++		};
++	};
++
+ 	speaker-dai-link {
+ 		link-name = "Speaker Playback";
+ 
+@@ -1073,6 +1085,23 @@ codec {
+ 				    <&spk_amp_bl 0>, <&spk_amp_br 0>;
+ 		};
+ 	};
++
++	/* digital microphones on the VA macro (stock "VA DMIC0/1") */
++	va-dai-link {
++		link-name = "VA Capture";
++
++		cpu {
++			sound-dai = <&q6afedai VA_CODEC_DMA_TX_0>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++
++		codec {
++			sound-dai = <&vamacro 0>;
++		};
++	};
+ };
+ 
+ &tlmm {
+@@ -1331,6 +1360,14 @@ &usb_1_hsphy {
+ 	status = "okay";
+ };
+ 
++/* stock va-macro: DMIC0/1 on LPI gpio6/7, micbias from pm8150_s4, 600 kHz */
++&vamacro {
++	pinctrl-0 = <&dmic01_active>;
++	pinctrl-names = "default";
++	vdd-micb-supply = <&vreg_s4a_1p8>;
++	qcom,dmic-sample-rate = <600000>;
++};
++
+ /*
+  * Video core (VPU 2.0 / IRIS2), Venus driver. The firmware is Samsung-signed
+  * (VIDEO.VPU.1.0, stock NON-HLOS image/venus.*, tools/extract-venus.py); it is
+-- 
+2.56.0
+
