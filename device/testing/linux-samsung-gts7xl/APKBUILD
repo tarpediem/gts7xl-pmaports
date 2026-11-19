@@ -2,7 +2,7 @@
 # Kernel config based on: linux-postmarketos-qcom-sm8250 (refreshed with olddefconfig)
 pkgname=linux-samsung-gts7xl
 pkgver=7.3.4
-pkgrel=25
+pkgrel=26
 pkgdesc="Mainline kernel for Samsung Galaxy Tab S7+ 5G (gts7xl)"
 arch="aarch64"
 _carch="arm64"
@@ -80,6 +80,7 @@ source="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
 	0045-arm64-dts-qcom-sm8250-samsung-gts7xl-Type-C-input-li.patch
 	0046-power-supply-max77705-USB-data-role-and-VBUS-output-.patch
 	0047-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-dual-role.patch
+	0048-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Venu.patch
 	"
 builddir="$srcdir/linux-$pkgver"
 
@@ -170,4 +171,5 @@ d85e16f7dbc4ca09f7ba5b5cc56e1b5ef45d1c3b728bd21e0896330351c2bd92a6a102cb09339b6f
 b6f6c46152167e2bca21fd182629afe6dc05d4ecb80ef0f79d7f86852128f281345ba42a52b9df8fea264bbb211f51f99dcc7232a6fe885d3dba1af88b19734d  0045-arm64-dts-qcom-sm8250-samsung-gts7xl-Type-C-input-li.patch
 a2e657443c49ba480086469ea2c86cf4a129fad6d7294a97436748c0ea4fe2a7601d955c05bdb5741038e1076d6495101c46e9f19f3baffdfeda56dae02df00f  0046-power-supply-max77705-USB-data-role-and-VBUS-output-.patch
 20edeba8348dfece32384a407aac2cb02224d33e5919d4598153d58ea113a2954b0a961af56e392c6b30264f50b71f782734e09b9ee52a10fa61363f64c90317  0047-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-dual-role.patch
+1a57f323385b4da220c3ce843a07499ca77e56c1e62ebb840f60f580e39f2c0f4cf0f40fe634d7cbf72d633d10eda67ff7993a871cb8590808070f3c2ccd448f  0048-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Venu.patch
 "
