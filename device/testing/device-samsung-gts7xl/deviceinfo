@@ -15,7 +15,7 @@ deviceinfo_screen_height="1752"
 # - clk_ignore_unused pd_ignore_unused regulator_ignore_unused: keep what the
 #   bootloader turned on (display); the regulator one stops the cleanup, 30 s after
 #   boot, from switching off rails that have no consumer yet (refgen);
-# - cpuidle.off=1: no deep idle yet (the stock cmdline has lpm_levels.sleep_disabled=1);
+# - no cpuidle.off=1 since kernel r29: CPU idle states are needed for suspend;
 # - panic=5 oops=panic: an oops becomes a panic, and a panic reboots after 5 s;
 # - softlockup_panic=1 nmi_watchdog=panic: a CPU stuck for 20 s (10 s with interrupts
 #   off) is a panic too, so most hangs end in a reboot by themselves;
@@ -26,7 +26,7 @@ deviceinfo_screen_height="1752"
 #   shell (telnet 172.16.42.1 over USB) when Volume Down is held while it runs its
 #   hooks, or when the root filesystem cannot be found or mounted; kexec with
 #   --append pmos.debug-shell gets there on purpose.
-deviceinfo_kernel_cmdline="console=tty0 clk_ignore_unused pd_ignore_unused regulator_ignore_unused cpuidle.off=1 panic=5 oops=panic softlockup_panic=1 nmi_watchdog=panic reboot=warm"
+deviceinfo_kernel_cmdline="console=tty0 clk_ignore_unused pd_ignore_unused regulator_ignore_unused panic=5 oops=panic softlockup_panic=1 nmi_watchdog=panic reboot=warm"
 deviceinfo_generate_bootimg="true"
 deviceinfo_header_version="2"
 deviceinfo_bootimg_qcdt="false"

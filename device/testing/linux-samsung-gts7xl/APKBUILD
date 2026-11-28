@@ -2,7 +2,7 @@
 # Kernel config based on: linux-postmarketos-qcom-sm8250 (refreshed with olddefconfig)
 pkgname=linux-samsung-gts7xl
 pkgver=7.3.4
-pkgrel=28
+pkgrel=29
 pkgdesc="Mainline kernel for Samsung Galaxy Tab S7+ 5G (gts7xl)"
 arch="aarch64"
 _carch="arm64"
@@ -85,6 +85,8 @@ source="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
 	0050-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
 	0051-arm64-dts-qcom-sm8250-samsung-gts7xl-digital-microph.patch
 	0052-arm64-dts-qcom-sm8250-samsung-gts7xl-DMIC2-3-pins-fo.patch
+	0053-power-supply-max77705-detect-OTG-adapters-through-th.patch
+	0054-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-source-ca.patch
 	"
 builddir="$srcdir/linux-$pkgver"
 
@@ -180,4 +182,6 @@ a2e657443c49ba480086469ea2c86cf4a129fad6d7294a97436748c0ea4fe2a7601d955c05bdb574
 c9e5efee532b4d12c6523e8b084dbe40a416af0c2f42e938e7ae5c53b6b12a81c8aeb70b3cae0f979d47dfca98870fb93d48487d0969e8941a79f04fdfeae716  0050-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
 3f83be5c260e1a57e06034a5277ee9f3f1d825d6664c3147fdc085394c61b4c8e7fdff4aca960c99e68085a9df831a2e4442dc314d22184416ee295737f36400  0051-arm64-dts-qcom-sm8250-samsung-gts7xl-digital-microph.patch
 bb1a34417912dca13c7a605c98b38349cd7e3188de104089f07bc362f2d21798122fe04d5cc132482e2b02c69c97002a2164ac6af9d1c44a2ded3dbd862dfc7e  0052-arm64-dts-qcom-sm8250-samsung-gts7xl-DMIC2-3-pins-fo.patch
+da46541a909a2f42cb548bde0b04fc97c66e4870e489ff4f519fdfea7711f7eb2e55deb8e9a8d53920308fd59ecc8153ec367c099f0e66cf2a7dbb80313f6509  0053-power-supply-max77705-detect-OTG-adapters-through-th.patch
+d21a46b2f8fc6c67a9fcedc502251463a76e67899d692beceb4d64dd8633a34d93103e35185bdf797daeca663cc60948cde1e3877118237dbabd90ed64effb1a  0054-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-source-ca.patch
 "

@@ -1,0 +1,27 @@
+From d592dd82d98de56d9b46b4fdece2f6e334ace53a Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Sun, 29 Nov 2026 06:09:26 +0700
+Subject: [PATCH 54/54] arm64: dts: qcom: sm8250-samsung-gts7xl: USB-C source
+ capability at boot
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+index 50ad1a5cf..e6c719466 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+@@ -672,6 +672,8 @@ max77705_charger: charger@69 {
+ 		/* data role from the USB-C attach state; VBUS output off until enabled */
+ 		usb-role-switch = <&usb_1_dwc3>;
+ 		maxim,otg-min-capacity-percent = <15>;
++		/* firmware source capability at boot: detects OTG adapters */
++		maxim,usbc-source-mode = <1>;
+ 		maxim,safety-timer-sec = <36000>;
+ 	};
+ 
+-- 
+2.56.1
+

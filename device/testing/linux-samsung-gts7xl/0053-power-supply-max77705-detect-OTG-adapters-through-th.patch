@@ -1,0 +1,233 @@
+From b9191b2210eba6be86cadc529c4450b4652c3383 Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Sun, 29 Nov 2026 06:09:26 +0700
+Subject: [PATCH 53/54] power: supply: max77705: detect OTG adapters through
+ the USB-C firmware
+
+The USB-C firmware boots without source capability: an OTG adapter is never
+reported as a sink. Stock enables it through the mailbox, after switching
+the firmware's automatic VBUS off. Do the same, once, when the DT asks with
+maxim,usbc-source-mode, and expose it as usbc_source_mode in sysfs. The
+firmware also leaves the USB data switch open after a detach: close it
+towards the SoC on each source attach.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../bindings/power/supply/maxim,max77705.yaml |   9 ++
+ drivers/power/supply/max77705_charger.c       | 103 ++++++++++++++++++
+ include/linux/power/max77705_charger.h        |   2 +
+ 3 files changed, 114 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml b/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml
+index 8291bec93..9b82ee825 100644
+--- a/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml
++++ b/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml
+@@ -67,6 +67,14 @@ properties:
+       it, the charger can also supply VBUS (OTG boost, 900 mA) to an
+       attached sink, off until enabled from userspace.
+ 
++  maxim,usbc-source-mode:
++    description:
++      Ask the USB-C firmware at boot to present itself as a source, so that it
++      detects attached sinks (OTG adapters). 1 enables source capability, 3
++      adds vendor defined messages. Firmware automatic VBUS is switched off first.
++    $ref: /schemas/types.yaml#/definitions/uint32
++    enum: [1, 3]
++
+   maxim,otg-min-capacity-percent:
+     description:
+       No VBUS output below this battery capacity.
+@@ -96,6 +104,7 @@ dependencies:
+   maxim,typec-3000ma-input-current-limit-microamp: [ maxim,dcp-input-current-limit-microamp ]
+   usb-role-switch: [ maxim,dcp-input-current-limit-microamp ]
+   maxim,otg-min-capacity-percent: [ usb-role-switch ]
++  maxim,usbc-source-mode: [ usb-role-switch ]
+ 
+ required:
+   - compatible
+diff --git a/drivers/power/supply/max77705_charger.c b/drivers/power/supply/max77705_charger.c
+index 412d08588..c88bf1337 100644
+--- a/drivers/power/supply/max77705_charger.c
++++ b/drivers/power/supply/max77705_charger.c
+@@ -9,6 +9,7 @@
+ 
+ #include <linux/bitfield.h>
+ #include <linux/devm-helpers.h>
++#include <linux/delay.h>
+ #include <linux/i2c.h>
+ #include <linux/iio/consumer.h>
+ #include <linux/interrupt.h>
+@@ -48,6 +49,15 @@ static const char *max77705_charger_manufacturer	= "Maxim Integrated";
+ #define MAX77705_CC_CCSTAT		GENMASK(2, 0)	/* attach state */
+ #define MAX77705_CC_CCSTAT_SINK		1
+ #define MAX77705_CC_CCSTAT_SOURCE	2	/* a sink is attached: host role */
++/* USB-C firmware mailbox, as the vendor max77705_usbc driver uses it */
++#define MAX77705_USBC_REG_OPCODE	0x21	/* opcode, then its data */
++#define MAX77705_USBC_REG_OPCODE_END	0x41	/* 0 closes a short command */
++#define MAX77705_USBC_REG_OPCODE_RESP	0x51	/* echo of the opcode, then data */
++#define MAX77705_USBC_OP_CTRL1_W	0x06	/* USB data switch */
++#define MAX77705_USBC_COM_USB		0x09	/* D+/D- to the SoC */
++#define MAX77705_USBC_OP_FACTORY_TEST	0x54	/* data 0: firmware auto VBUS off */
++#define MAX77705_USBC_OP_SET_ALTERNATEMODE 0x55	/* 1: source capability, 3: + VDM */
++#define MAX77705_USBC_CMD_WAIT_MS	300
+ #define MAX77705_CC_DEBOUNCE		2	/* equal reads before a role change */
+ #define MAX77705_USBC_POLL_MS		1000
+ #define MAX77705_BYP_DTLS_OTG_OVC	BIT(0)	/* vendor: bypass (OTG) over-current */
+@@ -1412,6 +1422,51 @@ static void max77705_set_role(struct max77705_charger_data *chg, enum usb_role r
+ 			 chg->cc_stat);
+ }
+ 
++/* one mailbox command with one data byte; the answer must echo the opcode */
++static int max77705_usbc_cmd(struct max77705_charger_data *chg, u8 opcode, u8 val)
++{
++	union i2c_smbus_data data;
++	int ret;
++
++	data.block[0] = 2;
++	data.block[1] = opcode;
++	data.block[2] = val;
++	ret = i2c_smbus_xfer(chg->usbc_adap, MAX77705_USBC_ADDR, 0, I2C_SMBUS_WRITE,
++			     MAX77705_USBC_REG_OPCODE, I2C_SMBUS_I2C_BLOCK_DATA, &data);
++	if (ret)
++		return ret;
++	data.byte = 0;
++	ret = i2c_smbus_xfer(chg->usbc_adap, MAX77705_USBC_ADDR, 0, I2C_SMBUS_WRITE,
++			     MAX77705_USBC_REG_OPCODE_END, I2C_SMBUS_BYTE_DATA, &data);
++	if (ret)
++		return ret;
++	msleep(MAX77705_USBC_CMD_WAIT_MS);
++	ret = i2c_smbus_xfer(chg->usbc_adap, MAX77705_USBC_ADDR, 0, I2C_SMBUS_READ,
++			     MAX77705_USBC_REG_OPCODE_RESP, I2C_SMBUS_BYTE_DATA, &data);
++	if (ret)
++		return ret;
++	if (data.byte != opcode) {
++		dev_warn(chg->dev, "USB-C command 0x%02x: answered 0x%02x\n", opcode, data.byte);
++		return -EIO;
++	}
++	return 0;
++}
++
++/*
++ * Let the firmware present itself as a source, so that it detects OTG
++ * adapters. Firmware "auto VBUS" goes off first: only the checked boost path
++ * above may drive VBUS.
++ */
++static int max77705_usbc_source_setup(struct max77705_charger_data *chg, u8 mode)
++{
++	int ret;
++
++	ret = max77705_usbc_cmd(chg, MAX77705_USBC_OP_FACTORY_TEST, 0x00);
++	if (ret)
++		return ret;
++	return max77705_usbc_cmd(chg, MAX77705_USBC_OP_SET_ALTERNATEMODE, mode);
++}
++
+ static void max77705_usbc_work(struct work_struct *work)
+ {
+ 	struct max77705_charger_data *chg =
+@@ -1431,6 +1486,14 @@ static void max77705_usbc_work(struct work_struct *work)
+ 	}
+ 
+ 	mutex_lock(&chg->lock);
++	/* once, if the board asks for it: without it OTG adapters are not detected */
++	if (chg->usbc_boot_mode) {
++		if (max77705_usbc_source_setup(chg, chg->usbc_boot_mode))
++			dev_warn(chg->dev, "USB-C source setup failed, OTG adapters not detected\n");
++		else
++			chg->usbc_source_mode = chg->usbc_boot_mode;
++		chg->usbc_boot_mode = 0;
++	}
+ 	raw = max77705_read_cc_stat(chg);
+ 	if (raw == chg->cc_stat_seen) {
+ 		if (chg->cc_stat_count < MAX77705_CC_DEBOUNCE)
+@@ -1446,6 +1509,10 @@ static void max77705_usbc_work(struct work_struct *work)
+ 	if (raw >= 0 && chg->cc_stat_count >= MAX77705_CC_DEBOUNCE && raw != chg->cc_stat) {
+ 		chg->cc_stat = raw;
+ 		if (raw == MAX77705_CC_CCSTAT_SOURCE) {
++			/* the firmware leaves the data switch open after a detach */
++			if (chg->usbc_source_mode &&
++			    max77705_usbc_cmd(chg, MAX77705_USBC_OP_CTRL1_W, MAX77705_USBC_COM_USB))
++				dev_warn(chg->dev, "USB data switch not set\n");
+ 			max77705_set_role(chg, USB_ROLE_HOST);
+ 			max77705_boost_on(chg);
+ 		} else {
+@@ -1493,6 +1560,37 @@ static void max77705_usbc_stop(void *data)
+ 	mutex_unlock(&chg->lock);
+ }
+ 
++static ssize_t usbc_source_mode_show(struct device *dev, struct device_attribute *attr,
++				     char *buf)
++{
++	struct max77705_charger_data *chg = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%u\n", chg->usbc_source_mode);
++}
++
++static ssize_t usbc_source_mode_store(struct device *dev, struct device_attribute *attr,
++				      const char *buf, size_t count)
++{
++	struct max77705_charger_data *chg = dev_get_drvdata(dev);
++	u8 mode;
++	int ret;
++
++	ret = kstrtou8(buf, 0, &mode);
++	if (ret)
++		return ret;
++	if (mode != 1 && mode != 3)
++		return -EINVAL;
++
++	mutex_lock(&chg->lock);
++	ret = chg->usbc_ready ? max77705_usbc_source_setup(chg, mode) : -ENODEV;
++	if (!ret)
++		chg->usbc_source_mode = mode;
++	mutex_unlock(&chg->lock);
++
++	return ret ? ret : count;
++}
++static DEVICE_ATTR_RW(usbc_source_mode);
++
+ static ssize_t otg_vbus_show(struct device *dev, struct device_attribute *attr, char *buf)
+ {
+ 	struct max77705_charger_data *chg = dev_get_drvdata(dev);
+@@ -1553,6 +1651,7 @@ static DEVICE_ATTR_RW(usb_role_auto);
+ static struct attribute *max77705_usbc_attrs[] = {
+ 	&dev_attr_otg_vbus.attr,
+ 	&dev_attr_usb_role_auto.attr,
++	&dev_attr_usbc_source_mode.attr,
+ 	NULL
+ };
+ 
+@@ -1588,6 +1687,7 @@ static void max77705_safety_stop(void *data)
+ 
+ static int max77705_charger_probe(struct i2c_client *i2c)
+ {
++	u32 val;
+ 	struct power_supply_config pscfg = {};
+ 	struct max77705_charger_data *chg;
+ 	struct regmap_irq_chip *chip_desc;
+@@ -1745,6 +1845,9 @@ static int max77705_charger_probe(struct i2c_client *i2c)
+ 		device_property_read_u32(dev, "maxim,otg-min-capacity-percent",
+ 					 &chg->otg_soc_min);
+ 		chg->otg_soc_min = clamp(chg->otg_soc_min, 5U, 100U);
++		if (!device_property_read_u32(dev, "maxim,usbc-source-mode", &val) &&
++		    (val == 1 || val == 3))
++			chg->usbc_boot_mode = val;
+ 
+ 		ret = devm_request_threaded_irq(dev, regmap_irq_get_virq(irq_data, MAX77705_BYP_I),
+ 						NULL, max77705_byp_irq, IRQF_TRIGGER_NONE,
+diff --git a/include/linux/power/max77705_charger.h b/include/linux/power/max77705_charger.h
+index 447867aef..42458851b 100644
+--- a/include/linux/power/max77705_charger.h
++++ b/include/linux/power/max77705_charger.h
+@@ -245,6 +245,8 @@ struct max77705_charger_data {
+ 	int			cc_stat_seen;	/* last raw CCStat */
+ 	int			cc_stat_count;	/* consecutive equal reads */
+ 	bool			otg_vbus_auto;	/* boost allowed (sysfs, default off) */
++	u8			usbc_source_mode; /* last SET_ALTERNATEMODE, 0 = none */
++	u8			usbc_boot_mode;	/* from DT, sent once by the first poll */
+ 	bool			boost_on;	/* we turned the OTG boost on */
+ 	bool			boost_fault;	/* tripped: no boost until detach */
+ 	unsigned int		otg_soc_min;	/* no boost below this capacity, % */
+-- 
+2.56.1
+

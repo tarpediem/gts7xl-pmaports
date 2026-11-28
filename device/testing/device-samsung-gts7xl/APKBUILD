@@ -2,7 +2,7 @@
 pkgname=device-samsung-gts7xl
 pkgdesc="Samsung Galaxy Tab S7+ 5G"
 pkgver=1
-pkgrel=14
+pkgrel=15
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -127,7 +127,7 @@ console() {
 }
 
 sha512sums="
-be16d4c6fc6eea1c21a513aa21c34a2f20774eea96760f187db95e47bf32f555fcc1eb69a0805c4fbaa5a86956b782ec0e2546f0e08c397405d43ba45c27416d  deviceinfo
+f28ae70ffd7f0a704f142dc208450ea489bb6a9085dbc26bb1f69d5f273279e4ed81c41ac1fff0fceaf1514666d0114681643f617d466a767ec430e3d86cfc7a  deviceinfo
 b615aa48da3603b6f6d0426bf199a8fa3a3d8e2835e863f51b5b78529d695d93c5aeafcd14e68ae32a1b8bc9c25341768457ab64681ecb9b4fac08df8d5e99d8  00-gts7xl-usb-muic.sh
 a630f2979a20cc06f8f6f2beef3db3c12deca6892cffe12e6ddbf9da43eb330fd958b002b02b1cfc0d584e512fe9b6de08c1d7686716e05365445359bd9bd819  50-gts7xl-modules.sh
 15179ee8fb8ff4a6cd177a54ed856151165457ba77b76a2b6f068b90974fd5ce6de907d50a0c7ce17512311d06d3cdaafe5c1725bc6041b3f6f12eb3972a3be4  60-gts7xl-powerkey.sh
