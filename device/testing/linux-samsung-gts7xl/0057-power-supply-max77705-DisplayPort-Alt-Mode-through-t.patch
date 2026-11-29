@@ -1,0 +1,825 @@
+From 6074f1905979048004b6dc471963c38d4031d918 Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Sun, 29 Nov 2026 07:32:22 +0700
+Subject: [PATCH] power: supply: max77705: DisplayPort Alt Mode through the
+ USB-C firmware
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../bindings/power/supply/maxim,max77705.yaml |   9 +
+ drivers/power/supply/Kconfig                  |   3 +
+ drivers/power/supply/Makefile                 |   3 +-
+ drivers/power/supply/max77705_charger.c       |  49 ++-
+ drivers/power/supply/max77705_dp.c            | 342 ++++++++++++++++++
+ drivers/power/supply/max77705_dp_sm.h         | 240 ++++++++++++
+ include/linux/power/max77705_charger.h        |  16 +-
+ 7 files changed, 651 insertions(+), 11 deletions(-)
+ create mode 100644 drivers/power/supply/max77705_dp.c
+ create mode 100644 drivers/power/supply/max77705_dp_sm.h
+
+diff --git a/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml b/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml
+index 9b82ee825..7e3b47edd 100644
+--- a/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml
++++ b/Documentation/devicetree/bindings/power/supply/maxim,max77705.yaml
+@@ -75,6 +75,15 @@ properties:
+     $ref: /schemas/types.yaml#/definitions/uint32
+     enum: [1, 3]
+ 
++  connector:
++    type: object
++    $ref: /schemas/connector/usb-connector.yaml#
++    unevaluatedProperties: false
++    description:
++      The USB-C connector, for video output (DisplayPort Alt Mode). Its port@1
++      goes to the SuperSpeed side (redriver, PHY) and port@2 to the SBU switch.
++      Needs maxim,usbc-source-mode = <3>.
++
+   maxim,otg-min-capacity-percent:
+     description:
+       No VBUS output below this battery capacity.
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index b89ef40df..5588ad4c0 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -639,6 +639,9 @@ config CHARGER_MAX77693
+ config CHARGER_MAX77705
+ 	tristate "Maxim MAX77705 battery charger driver"
+ 	depends on MFD_MAX77705
++	depends on DRM || DRM=n
++	depends on TYPEC
++	select DRM_AUX_HPD_BRIDGE if DRM_BRIDGE && OF
+ 	help
+ 	  Say Y to enable support for the Maxim MAX77705 battery charger.
+ 
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index f3c0d1006..f0270c6f1 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -86,7 +86,8 @@ obj-$(CONFIG_CHARGER_MAX14577)	+= max14577_charger.o
+ obj-$(CONFIG_CHARGER_DETECTOR_MAX14656)	+= max14656_charger_detector.o
+ obj-$(CONFIG_CHARGER_MAX77650)	+= max77650-charger.o
+ obj-$(CONFIG_CHARGER_MAX77693)	+= max77693_charger.o
+-obj-$(CONFIG_CHARGER_MAX77705)	+= max77705_charger.o
++obj-$(CONFIG_CHARGER_MAX77705)	+= max77705-charger-drv.o
++max77705-charger-drv-y		:= max77705_charger.o max77705_dp.o
+ obj-$(CONFIG_CHARGER_MAX77976)	+= max77976_charger.o
+ obj-$(CONFIG_CHARGER_MAX8971)	+= max8971_charger.o
+ obj-$(CONFIG_CHARGER_MAX8997)	+= max8997_charger.o
+diff --git a/drivers/power/supply/max77705_charger.c b/drivers/power/supply/max77705_charger.c
+index c88bf1337..46ad375dc 100644
+--- a/drivers/power/supply/max77705_charger.c
++++ b/drivers/power/supply/max77705_charger.c
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include <linux/bitfield.h>
++#include <linux/cleanup.h>
+ #include <linux/devm-helpers.h>
+ #include <linux/delay.h>
+ #include <linux/i2c.h>
+@@ -34,7 +35,6 @@ static const char *max77705_charger_manufacturer	= "Maxim Integrated";
+ #define MAX77705_TEMP_FAULT_HIGH_MC	95000
+ #define MAX77705_CHG_DTLS_WDT_EXPIRED	0x0b
+ /* USB-C block (0x25): BC_STATUS, as the vendor MUIC driver reads it */
+-#define MAX77705_USBC_ADDR		0x25
+ #define MAX77705_USBC_REG_BC_STATUS	0x08
+ #define MAX77705_BC_CHGTYP_MASK		GENMASK(1, 0)
+ #define MAX77705_BC_CHGTYP_SDP		1
+@@ -1422,15 +1422,23 @@ static void max77705_set_role(struct max77705_charger_data *chg, enum usb_role r
+ 			 chg->cc_stat);
+ }
+ 
+-/* one mailbox command with one data byte; the answer must echo the opcode */
+-static int max77705_usbc_cmd(struct max77705_charger_data *chg, u8 opcode, u8 val)
++/*
++ * One mailbox command: opcode and data out; the answer starts with the opcode.
++ * @rx, if given, receives @rx_len bytes of it, opcode included.
++ */
++int max77705_usbc_xfer(struct max77705_charger_data *chg, u8 opcode, const u8 *tx,
++		       unsigned int tx_len, u8 *rx, unsigned int rx_len, unsigned int wait_ms)
+ {
+ 	union i2c_smbus_data data;
+ 	int ret;
+ 
+-	data.block[0] = 2;
++	if (tx_len >= I2C_SMBUS_BLOCK_MAX || rx_len > I2C_SMBUS_BLOCK_MAX)
++		return -EINVAL;
++	guard(mutex)(&chg->usbc_mbox);
++
++	data.block[0] = tx_len + 1;
+ 	data.block[1] = opcode;
+-	data.block[2] = val;
++	memcpy(&data.block[2], tx, tx_len);
+ 	ret = i2c_smbus_xfer(chg->usbc_adap, MAX77705_USBC_ADDR, 0, I2C_SMBUS_WRITE,
+ 			     MAX77705_USBC_REG_OPCODE, I2C_SMBUS_I2C_BLOCK_DATA, &data);
+ 	if (ret)
+@@ -1440,18 +1448,28 @@ static int max77705_usbc_cmd(struct max77705_charger_data *chg, u8 opcode, u8 va
+ 			     MAX77705_USBC_REG_OPCODE_END, I2C_SMBUS_BYTE_DATA, &data);
+ 	if (ret)
+ 		return ret;
+-	msleep(MAX77705_USBC_CMD_WAIT_MS);
++	msleep(wait_ms);
++	data.block[0] = rx ? rx_len : 1;
+ 	ret = i2c_smbus_xfer(chg->usbc_adap, MAX77705_USBC_ADDR, 0, I2C_SMBUS_READ,
+-			     MAX77705_USBC_REG_OPCODE_RESP, I2C_SMBUS_BYTE_DATA, &data);
++			     MAX77705_USBC_REG_OPCODE_RESP, I2C_SMBUS_I2C_BLOCK_DATA, &data);
+ 	if (ret)
+ 		return ret;
+-	if (data.byte != opcode) {
+-		dev_warn(chg->dev, "USB-C command 0x%02x: answered 0x%02x\n", opcode, data.byte);
++	if (data.block[1] != opcode) {
++		dev_warn(chg->dev, "USB-C command 0x%02x: answered 0x%02x\n", opcode,
++			 data.block[1]);
+ 		return -EIO;
+ 	}
++	if (rx)
++		memcpy(rx, &data.block[1], rx_len);
+ 	return 0;
+ }
+ 
++/* one mailbox command with one data byte */
++static int max77705_usbc_cmd(struct max77705_charger_data *chg, u8 opcode, u8 val)
++{
++	return max77705_usbc_xfer(chg, opcode, &val, 1, NULL, 0, MAX77705_USBC_CMD_WAIT_MS);
++}
++
+ /*
+  * Let the firmware present itself as a source, so that it detects OTG
+  * adapters. Firmware "auto VBUS" goes off first: only the checked boost path
+@@ -1523,6 +1541,11 @@ static void max77705_usbc_work(struct work_struct *work)
+ 		}
+ 	}
+ 
++	/* video, in its own work: any other reading, or a VBUS fault, ends it */
++	if (chg->usbc_ready)
++		max77705_dp_set_attached(chg, chg->cc_stat == MAX77705_CC_CCSTAT_SOURCE &&
++					 raw == chg->cc_stat && !chg->boost_fault);
++
+ 	if (chg->usbc_ready)
+ 		queue_delayed_work(system_wq, &chg->usbc_work,
+ 				   msecs_to_jiffies(MAX77705_USBC_POLL_MS));
+@@ -1551,6 +1574,7 @@ static void max77705_usbc_stop(void *data)
+ 	max77705_boost_off(chg, "driver stop");
+ 	mutex_unlock(&chg->lock);
+ 	cancel_delayed_work_sync(&chg->usbc_work);
++	max77705_dp_release(chg);
+ 	mutex_lock(&chg->lock);
+ 	max77705_boost_off(chg, "driver stop");
+ 	if (chg->role_sw) {
+@@ -1724,6 +1748,9 @@ static int max77705_charger_probe(struct i2c_client *i2c)
+ 	}
+ 
+ 	ret = devm_mutex_init(dev, &chg->lock);
++	if (ret)
++		return ret;
++	ret = devm_mutex_init(dev, &chg->usbc_mbox);
+ 	if (ret)
+ 		return ret;
+ 	INIT_DELAYED_WORK(&chg->safety_work, max77705_safety_work);
+@@ -1857,6 +1884,10 @@ static int max77705_charger_probe(struct i2c_client *i2c)
+ 		ret = devm_device_add_group(dev, &max77705_usbc_group);
+ 		if (ret)
+ 			return ret;
++		/* video is optional: charging must not depend on it */
++		ret = max77705_dp_init(chg);
++		if (ret)
++			dev_warn(dev, "no video output: %d\n", ret);
+ 		/* registered last: runs first on unbind, VBUS output off */
+ 		ret = devm_add_action_or_reset(dev, max77705_usbc_stop, chg);
+ 		if (ret)
+diff --git a/drivers/power/supply/max77705_dp.c b/drivers/power/supply/max77705_dp.c
+new file mode 100644
+index 000000000..155a326b0
+--- /dev/null
++++ b/drivers/power/supply/max77705_dp.c
+@@ -0,0 +1,342 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * USB-C video output (DisplayPort Alt Mode) through the MAX77705 USB-C
++ * firmware: the firmware does PD, this asks it to enter the mode and tells the
++ * combo PHY, the redriver, the AUX switch and the DisplayPort controller.
++ * Modelled on drivers/soc/qcom/pmic_glink_altmode.c.
++ *
++ * Its own work item and lock: a mailbox command takes half a second and a hot
++ * plug notification much longer, which must not delay the charger's safety
++ * monitor or VBUS checks. The charger only says whether we are attached.
++ * Needs a "connector" child node and the firmware's source mode with vendor
++ * messages (maxim,usbc-source-mode = <3>).
++ */
++#include <drm/bridge/aux-bridge.h>
++#include <linux/auxiliary_bus.h>
++#include <linux/i2c.h>
++#include <linux/iio/consumer.h>
++#include <linux/mfd/max77693-common.h>
++#include <linux/mfd/max77705-private.h>
++#include <linux/power_supply.h>
++#include <linux/regmap.h>
++#include <linux/usb/role.h>
++#include <linux/workqueue.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/power/max77705_charger.h>
++#include <linux/usb/typec_altmode.h>
++#include <linux/usb/typec_dp.h>
++#include <linux/usb/typec_mux.h>
++#include <linux/usb/typec_retimer.h>
++
++#include "max77705_dp_sm.h"
++
++#define MAX77705_DP_REG_PD_INT		0x04
++#define MAX77705_DP_REG_VDM_INT		0x05
++#define MAX77705_DP_REG_CC_STATUS0	0x0a
++#define MAX77705_DP_CC_PIN		GENMASK(7, 6)	/* 1 = CC1, 2 = CC2 */
++
++#define MAX77705_DP_OP_SET_VDM_REQ	0x48
++#define MAX77705_DP_OP_GET_VDM_RESP	0x4b
++#define MAX77705_DP_VDM_WAIT_MS		500	/* as checked by hand */
++#define MAX77705_DP_POLL_MS		1000
++/* a hot plug sent before the display driver listens is lost: let it bind first */
++#define MAX77705_DP_BOOT_DELAY_MS	15000
++
++/* bytes as the stock driver sends them (Enter Mode; Configure: pin C) */
++static const u8 max77705_dp_enter_mode[] = { 0x09, 0x04, 0x81, 0x01, 0xff };
++static const u8 max77705_dp_configure_c[] = {
++	0x0a, 0x11, 0x81, 0x01, 0xff, 0x06, 0x04, 0x00, 0x00,
++};
++
++struct max77705_dp {
++	struct max77705_charger_data *chg;
++	struct max77705_dp_sm sm;
++	struct device_node *node;	/* the "connector" child */
++	struct auxiliary_device *bridge;
++	struct typec_switch *typec_switch;
++	struct typec_mux *typec_mux;
++	struct typec_retimer *retimer;
++	struct typec_altmode altmode;
++	bool oriented;		/* typec_switch has been given an orientation */
++	bool ready;		/* the three handles above are held */
++	bool broken;		/* they cannot be had */
++
++	struct delayed_work work;
++	struct mutex lock;	/* everything above */
++	unsigned long not_before;
++	bool attached;		/* from the charger: we are the source */
++	unsigned int losses;	/* from the charger: detaches seen */
++	unsigned int handled;	/* the last value of losses acted on */
++};
++
++static int max77705_dp_read_reg(struct max77705_dp *dp, u8 reg)
++{
++	union i2c_smbus_data data;
++	int ret;
++
++	ret = i2c_smbus_xfer(dp->chg->usbc_adap, MAX77705_USBC_ADDR, 0, I2C_SMBUS_READ, reg,
++			     I2C_SMBUS_BYTE_DATA, &data);
++	return ret ? ret : data.byte;
++}
++
++static int max77705_dp_reply(void *ctx, u8 id, u8 *buf)
++{
++	struct max77705_dp *dp = ctx;
++
++	return max77705_usbc_xfer(dp->chg, MAX77705_DP_OP_GET_VDM_RESP, &id, 1,
++				  buf, MAX77705_DP_REPLY_LEN, MAX77705_DP_VDM_WAIT_MS);
++}
++
++static int max77705_dp_enter(void *ctx)
++{
++	struct max77705_dp *dp = ctx;
++	int ret;
++
++	ret = max77705_usbc_xfer(dp->chg, MAX77705_DP_OP_SET_VDM_REQ, max77705_dp_enter_mode,
++				 sizeof(max77705_dp_enter_mode), NULL, 0,
++				 MAX77705_DP_VDM_WAIT_MS);
++	dev_info(dp->chg->dev, "DisplayPort offered, Enter Mode sent (%d)\n", ret);
++	return ret;
++}
++
++static int max77705_dp_configure(void *ctx)
++{
++	struct max77705_dp *dp = ctx;
++
++	return max77705_usbc_xfer(dp->chg, MAX77705_DP_OP_SET_VDM_REQ, max77705_dp_configure_c,
++				  sizeof(max77705_dp_configure_c), NULL, 0,
++				  MAX77705_DP_VDM_WAIT_MS);
++}
++
++static void max77705_dp_set_lanes(struct max77705_dp *dp, bool dp_on)
++{
++	struct typec_displayport_data data = {
++		.status = dp->sm.status,
++		.conf = DP_CONF_SET_PIN_ASSIGN(BIT(DP_PIN_ASSIGN_C)),
++	};
++	struct typec_mux_state mux_state = { .mode = TYPEC_STATE_SAFE };
++	struct typec_retimer_state retimer_state = { .mode = TYPEC_STATE_SAFE };
++	int ret;
++
++	if (dp_on) {
++		mux_state.alt = &dp->altmode;
++		mux_state.data = &data;
++		mux_state.mode = TYPEC_MODAL_STATE(DP_PIN_ASSIGN_C);
++		retimer_state.alt = &dp->altmode;
++		retimer_state.data = &data;
++		retimer_state.mode = mux_state.mode;
++	}
++
++	ret = typec_mux_set(dp->typec_mux, &mux_state);
++	if (ret)
++		dev_err(dp->chg->dev, "Type-C mux not set: %d\n", ret);
++	ret = typec_retimer_set(dp->retimer, &retimer_state);
++	if (ret)
++		dev_err(dp->chg->dev, "Type-C retimer not set: %d\n", ret);
++}
++
++static void max77705_dp_apply(void *ctx, bool on)
++{
++	struct max77705_dp *dp = ctx;
++	enum typec_orientation orientation = TYPEC_ORIENTATION_NONE;
++	int cc;
++
++	if (on) {
++		cc = max77705_dp_read_reg(dp, MAX77705_DP_REG_CC_STATUS0);
++		orientation = cc >= 0 && FIELD_GET(MAX77705_DP_CC_PIN, cc) == 2 ?
++			      TYPEC_ORIENTATION_REVERSE : TYPEC_ORIENTATION_NORMAL;
++		dev_info(dp->chg->dev, "DisplayPort on, 4 lanes, %s plug (CC status 0x%02x)\n",
++			 orientation == TYPEC_ORIENTATION_REVERSE ? "flipped" : "normal", cc);
++		typec_switch_set(dp->typec_switch, orientation);
++		dp->oriented = true;
++		max77705_dp_set_lanes(dp, true);
++		return;
++	}
++
++	dev_info(dp->chg->dev, "DisplayPort off\n");
++	max77705_dp_set_lanes(dp, false);
++	if (dp->oriented) {
++		typec_switch_set(dp->typec_switch, TYPEC_ORIENTATION_NONE);
++		dp->oriented = false;
++	}
++}
++
++static void max77705_dp_hpd(void *ctx, bool high)
++{
++	struct max77705_dp *dp = ctx;
++
++	dev_info(dp->chg->dev, "DisplayPort HPD %s\n", high ? "high" : "low");
++	drm_aux_hpd_bridge_notify(&dp->bridge->dev, high ? connector_status_connected :
++							     connector_status_disconnected);
++}
++
++static const struct max77705_dp_ops max77705_dp_ops = {
++	.reply = max77705_dp_reply,
++	.enter = max77705_dp_enter,
++	.configure = max77705_dp_configure,
++	.apply = max77705_dp_apply,
++	.hpd = max77705_dp_hpd,
++};
++
++/* the redriver and the switches may probe after us, or never */
++static bool max77705_dp_get_handles(struct max77705_dp *dp)
++{
++	struct device *dev = dp->chg->dev;
++	struct fwnode_handle *fwnode = of_fwnode_handle(dp->node);
++	int ret;
++
++	dp->typec_mux = fwnode_typec_mux_get(fwnode);
++	if (IS_ERR(dp->typec_mux)) {
++		ret = PTR_ERR(dp->typec_mux);
++		goto err_mux;
++	}
++	dp->retimer = fwnode_typec_retimer_get(fwnode);
++	if (IS_ERR(dp->retimer)) {
++		ret = PTR_ERR(dp->retimer);
++		goto err_retimer;
++	}
++	dp->typec_switch = fwnode_typec_switch_get(fwnode);
++	if (IS_ERR(dp->typec_switch)) {
++		ret = PTR_ERR(dp->typec_switch);
++		goto err_switch;
++	}
++	dp->ready = true;
++	return true;
++
++err_switch:
++	typec_retimer_put(dp->retimer);
++err_retimer:
++	typec_mux_put(dp->typec_mux);
++err_mux:
++	if (ret != -EPROBE_DEFER) {
++		dev_err(dev, "no video output, Type-C mux: %d\n", ret);
++		dp->broken = true;
++	}
++	return false;
++}
++
++/* once a second while something that takes our power is attached */
++static void max77705_dp_work(struct work_struct *work)
++{
++	struct max77705_dp *dp = container_of(to_delayed_work(work), struct max77705_dp, work);
++	unsigned int losses;
++	bool attached;
++	int vdm, pd;
++
++	mutex_lock(&dp->lock);
++	attached = READ_ONCE(dp->attached);
++	losses = READ_ONCE(dp->losses);
++
++	/* a detach, however short: start over */
++	if (losses != dp->handled) {
++		dp->handled = losses;
++		max77705_dp_sm_reset(&dp->sm, &max77705_dp_ops, dp);
++	}
++
++	if (dp->broken || READ_ONCE(dp->chg->usbc_source_mode) != MAX77705_USBC_SOURCE_VDM)
++		goto out;
++	if (!attached) {
++		/* drop the bits of the old attach; reading clears them */
++		if (dp->ready) {
++			max77705_dp_read_reg(dp, MAX77705_DP_REG_VDM_INT);
++			max77705_dp_read_reg(dp, MAX77705_DP_REG_PD_INT);
++		}
++		goto out;
++	}
++	/* reading clears the interrupt bits: not before we can act on them */
++	if (time_before(jiffies, dp->not_before) ||
++	    (!dp->ready && !max77705_dp_get_handles(dp)))
++		goto again;
++
++	vdm = max77705_dp_read_reg(dp, MAX77705_DP_REG_VDM_INT);
++	pd = max77705_dp_read_reg(dp, MAX77705_DP_REG_PD_INT);
++	if (vdm >= 0 && pd >= 0)
++		max77705_dp_sm_poll(&dp->sm, vdm, pd, &max77705_dp_ops, dp);
++again:
++	if (!dp->broken)
++		queue_delayed_work(system_freezable_wq, &dp->work,
++				   msecs_to_jiffies(MAX77705_DP_POLL_MS));
++out:
++	mutex_unlock(&dp->lock);
++}
++
++/*
++ * From the charger's USB-C poll, every time: are we feeding something? Only
++ * takes note, so that the poll is never held up.
++ */
++void max77705_dp_set_attached(struct max77705_charger_data *chg, bool attached)
++{
++	struct max77705_dp *dp = chg->dp;
++
++	if (!dp || attached == dp->attached)
++		return;
++	if (!attached)
++		WRITE_ONCE(dp->losses, dp->losses + 1);
++	WRITE_ONCE(dp->attached, attached);
++	mod_delayed_work(system_freezable_wq, &dp->work, 0);
++}
++
++/* driver stop, with the charger's poll cancelled */
++void max77705_dp_release(struct max77705_charger_data *chg)
++{
++	struct max77705_dp *dp = chg->dp;
++
++	if (!dp)
++		return;
++	chg->dp = NULL;
++	cancel_delayed_work_sync(&dp->work);
++	max77705_dp_sm_reset(&dp->sm, &max77705_dp_ops, dp);
++	if (dp->ready) {
++		typec_switch_put(dp->typec_switch);
++		typec_retimer_put(dp->retimer);
++		typec_mux_put(dp->typec_mux);
++		dp->ready = false;
++	}
++	of_node_put(dp->node);
++}
++
++/* no "connector" child: no video output on this board, and that is not an error */
++int max77705_dp_init(struct max77705_charger_data *chg)
++{
++	struct device *dev = chg->dev;
++	struct device_node *np;
++	struct max77705_dp *dp;
++	int ret;
++
++	if (!chg->usbc_adap)
++		return 0;
++	np = of_get_child_by_name(dev->of_node, "connector");
++	if (!np)
++		return 0;
++
++	dp = devm_kzalloc(dev, sizeof(*dp), GFP_KERNEL);
++	if (!dp) {
++		of_node_put(np);
++		return -ENOMEM;
++	}
++	dp->chg = chg;
++	dp->node = np;
++	dp->altmode.svid = USB_TYPEC_DP_SID;
++	dp->altmode.mode = USB_TYPEC_DP_MODE;
++	dp->altmode.active = 1;
++	max77705_dp_sm_init(&dp->sm);
++	mutex_init(&dp->lock);
++	INIT_DELAYED_WORK(&dp->work, max77705_dp_work);
++	dp->not_before = jiffies + msecs_to_jiffies(MAX77705_DP_BOOT_DELAY_MS);
++
++	/* registered now, so that the display does not wait for the rest */
++	dp->bridge = devm_drm_dp_hpd_bridge_alloc(dev, np);
++	if (IS_ERR(dp->bridge)) {
++		of_node_put(np);
++		return PTR_ERR(dp->bridge);
++	}
++	ret = devm_drm_dp_hpd_bridge_add(dev, dp->bridge);
++	if (ret) {
++		of_node_put(np);
++		return ret;
++	}
++
++	chg->dp = dp;
++	return 0;
++}
+diff --git a/drivers/power/supply/max77705_dp_sm.h b/drivers/power/supply/max77705_dp_sm.h
+new file mode 100644
+index 000000000..b3fef1da5
+--- /dev/null
++++ b/drivers/power/supply/max77705_dp_sm.h
+@@ -0,0 +1,240 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/*
++ * DisplayPort Alt Mode steps on top of the MAX77705 USB-C firmware. The firmware
++ * does PD and discovery by itself; it reports each vendor message through two
++ * clear-on-read interrupt registers and a reply mailbox. This header only holds
++ * the order of things and the checks on the replies, so that it can be built and
++ * tested on the host (u8, u32 and bool come from the includer).
++ */
++#ifndef __MAX77705_DP_SM_H
++#define __MAX77705_DP_SM_H
++
++#define MAX77705_DP_REPLY_LEN		16
++
++/* GET_VDM_RESP reply ids, also the VDM command numbers */
++#define MAX77705_DP_ID_SVIDS		0x02
++#define MAX77705_DP_ID_MODES		0x03
++#define MAX77705_DP_ID_ENTER		0x04
++#define MAX77705_DP_ID_ATTENTION	0x06
++#define MAX77705_DP_ID_STATUS		0x10
++#define MAX77705_DP_ID_CONFIGURE	0x11
++
++/* VDM_INT (0x05) */
++#define MAX77705_DP_VDM_SVIDS		0x02
++#define MAX77705_DP_VDM_MODES		0x04
++#define MAX77705_DP_VDM_ENTER		0x08
++/* PD_INT (0x04) */
++#define MAX77705_DP_PD_STATUS		0x04
++#define MAX77705_DP_PD_CONFIGURE	0x08
++#define MAX77705_DP_PD_ATTENTION	0x10
++
++#define MAX77705_DP_SVID		0xff01
++#define MAX77705_DP_TIMEOUT_POLLS	10
++
++/* DisplayPort status VDO */
++#define MAX77705_DP_STAT_CONNECTION	0x003
++#define MAX77705_DP_STAT_HPD		0x080
++
++enum max77705_dp_phase {
++	MAX77705_DP_IDLE,	/* waiting for the discovery replies */
++	MAX77705_DP_ENTERING,
++	MAX77705_DP_STATUS,	/* entered, waiting for something connected */
++	MAX77705_DP_CONFIGURING,
++	MAX77705_DP_ACTIVE,	/* the lanes carry DisplayPort */
++	MAX77705_DP_GIVEN_UP,	/* until the next detach */
++};
++
++struct max77705_dp_sm {
++	enum max77705_dp_phase phase;
++	u8 vdm_seen;		/* interrupt bits not handled yet */
++	u8 pd_seen;
++	u8 polls;		/* spent waiting for an answer */
++	u32 status;		/* last DisplayPort status VDO */
++	bool hpd;		/* last value given to .hpd() */
++};
++
++struct max77705_dp_ops {
++	int (*reply)(void *ctx, u8 id, u8 *buf);	/* MAX77705_DP_REPLY_LEN bytes */
++	int (*enter)(void *ctx);
++	int (*configure)(void *ctx);		/* pin assignment C */
++	void (*apply)(void *ctx, bool on);	/* switch and mux to DP, or back */
++	void (*hpd)(void *ctx, bool high);
++};
++
++static inline u32 max77705_dp_le32(const u8 *p)
++{
++	return p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
++}
++
++/* read reply @id; true if it is an answer to that command with DisplayPort's or PD's SVID */
++static inline bool max77705_dp_get(const struct max77705_dp_ops *ops, void *ctx, u8 id,
++				   u32 svid, u8 *buf, u32 *cmd_type)
++{
++	u32 hdr;
++
++	if (ops->reply(ctx, id, buf) || buf[0] != 0x4b || buf[1] != id)
++		return false;
++	hdr = max77705_dp_le32(buf + 4);
++	*cmd_type = (hdr >> 6) & 3;
++	return hdr >> 16 == svid && (hdr & 0x1f) == id;
++}
++
++static inline bool max77705_dp_ack(const struct max77705_dp_ops *ops, void *ctx, u8 id,
++				   u32 svid, u8 *buf)
++{
++	u32 type;
++
++	return max77705_dp_get(ops, ctx, id, svid, buf, &type) && type == 1;
++}
++
++/* the partner offers DisplayPort and can take four lanes (pin assignment C) */
++static inline bool max77705_dp_offered(const struct max77705_dp_ops *ops, void *ctx)
++{
++	u8 buf[MAX77705_DP_REPLY_LEN];
++	bool found = false;
++	u32 vdo, pins;
++	int i;
++
++	if (!max77705_dp_ack(ops, ctx, MAX77705_DP_ID_SVIDS, 0xff00, buf))
++		return false;
++	for (i = 8; i + 4 <= MAX77705_DP_REPLY_LEN; i += 4) {
++		vdo = max77705_dp_le32(buf + i);
++		if (vdo >> 16 == MAX77705_DP_SVID || (vdo & 0xffff) == MAX77705_DP_SVID)
++			found = true;
++	}
++	if (!found || !max77705_dp_ack(ops, ctx, MAX77705_DP_ID_MODES, MAX77705_DP_SVID, buf))
++		return false;
++	vdo = max77705_dp_le32(buf + 8);
++	/* a plug lists the pins in the "DFP_D" field, a receptacle in the "UFP_D" one */
++	pins = (vdo & 0x40) ? (vdo >> 16) & 0xff : (vdo >> 8) & 0xff;
++	return (vdo & 1) && (pins & 0x04);
++}
++
++static inline void max77705_dp_sm_init(struct max77705_dp_sm *sm)
++{
++	*sm = (struct max77705_dp_sm){ .phase = MAX77705_DP_IDLE };
++}
++
++/* detach or driver stop: undo whatever was applied */
++static inline void max77705_dp_sm_reset(struct max77705_dp_sm *sm,
++					const struct max77705_dp_ops *ops, void *ctx)
++{
++	if (sm->hpd)
++		ops->hpd(ctx, false);
++	if (sm->phase == MAX77705_DP_ACTIVE)
++		ops->apply(ctx, false);
++	max77705_dp_sm_init(sm);
++}
++
++static inline void max77705_dp_next(struct max77705_dp_sm *sm, enum max77705_dp_phase phase)
++{
++	sm->phase = phase;
++	sm->polls = 0;
++}
++
++/* take the newest status from an Attention or a Status Update, if one was seen */
++static inline bool max77705_dp_new_status(struct max77705_dp_sm *sm,
++					  const struct max77705_dp_ops *ops, void *ctx)
++{
++	u8 buf[MAX77705_DP_REPLY_LEN];
++	u32 type;
++	u8 id;
++
++	if (sm->pd_seen & MAX77705_DP_PD_ATTENTION) {
++		sm->pd_seen &= ~(MAX77705_DP_PD_ATTENTION | MAX77705_DP_PD_STATUS);
++		id = MAX77705_DP_ID_ATTENTION;
++	} else if (sm->pd_seen & MAX77705_DP_PD_STATUS) {
++		sm->pd_seen &= ~MAX77705_DP_PD_STATUS;
++		id = MAX77705_DP_ID_STATUS;
++	} else {
++		return false;
++	}
++	if (!max77705_dp_get(ops, ctx, id, MAX77705_DP_SVID, buf, &type))
++		return false;
++	sm->status = max77705_dp_le32(buf + 8);
++	return true;
++}
++
++/*
++ * One poll while we are the source. @vdm_int and @pd_int are the values just
++ * read (reading clears them); nothing is sent before its predecessor was
++ * acknowledged.
++ */
++static inline void max77705_dp_sm_poll(struct max77705_dp_sm *sm, u8 vdm_int, u8 pd_int,
++				       const struct max77705_dp_ops *ops, void *ctx)
++{
++	const u8 discovery = MAX77705_DP_VDM_SVIDS | MAX77705_DP_VDM_MODES;
++	u8 buf[MAX77705_DP_REPLY_LEN];
++	bool high;
++
++	sm->vdm_seen |= vdm_int;
++	sm->pd_seen |= pd_int;
++
++	switch (sm->phase) {
++	case MAX77705_DP_IDLE:
++		if ((sm->vdm_seen & discovery) != discovery)
++			return;
++		sm->vdm_seen &= ~MAX77705_DP_VDM_ENTER;
++		sm->pd_seen = 0;
++		if (max77705_dp_offered(ops, ctx) && !ops->enter(ctx))
++			max77705_dp_next(sm, MAX77705_DP_ENTERING);
++		else
++			max77705_dp_next(sm, MAX77705_DP_GIVEN_UP);
++		return;
++
++	case MAX77705_DP_ENTERING:
++		if (!(sm->vdm_seen & MAX77705_DP_VDM_ENTER))
++			break;
++		if (!max77705_dp_ack(ops, ctx, MAX77705_DP_ID_ENTER, MAX77705_DP_SVID, buf)) {
++			max77705_dp_next(sm, MAX77705_DP_GIVEN_UP);
++			return;
++		}
++		max77705_dp_next(sm, MAX77705_DP_STATUS);
++		fallthrough;
++
++	case MAX77705_DP_STATUS:
++		/* an adapter may say "connected" only once a screen is plugged */
++		if (!max77705_dp_new_status(sm, ops, ctx) ||
++		    !(sm->status & MAX77705_DP_STAT_CONNECTION))
++			return;
++		sm->pd_seen &= ~MAX77705_DP_PD_CONFIGURE;
++		if (ops->configure(ctx))
++			max77705_dp_next(sm, MAX77705_DP_GIVEN_UP);
++		else
++			max77705_dp_next(sm, MAX77705_DP_CONFIGURING);
++		return;
++
++	case MAX77705_DP_CONFIGURING:
++		if (!(sm->pd_seen & MAX77705_DP_PD_CONFIGURE))
++			break;
++		if (!max77705_dp_ack(ops, ctx, MAX77705_DP_ID_CONFIGURE, MAX77705_DP_SVID, buf)) {
++			max77705_dp_next(sm, MAX77705_DP_GIVEN_UP);
++			return;
++		}
++		max77705_dp_next(sm, MAX77705_DP_ACTIVE);
++		ops->apply(ctx, true);
++		fallthrough;
++
++	case MAX77705_DP_ACTIVE:
++		/*
++		 * Changes only: the DisplayPort driver takes a new reference on
++		 * every "connected", so an IRQ_HPD pulse is not passed on.
++		 */
++		max77705_dp_new_status(sm, ops, ctx);
++		high = sm->status & MAX77705_DP_STAT_HPD;
++		if (high != sm->hpd) {
++			sm->hpd = high;
++			ops->hpd(ctx, high);
++		}
++		return;
++
++	case MAX77705_DP_GIVEN_UP:
++		return;
++	}
++
++	/* still waiting for an answer */
++	if (++sm->polls >= MAX77705_DP_TIMEOUT_POLLS)
++		max77705_dp_next(sm, MAX77705_DP_GIVEN_UP);
++}
++
++#endif /* __MAX77705_DP_SM_H */
+diff --git a/include/linux/power/max77705_charger.h b/include/linux/power/max77705_charger.h
+index 42458851b..46f3fcf01 100644
+--- a/include/linux/power/max77705_charger.h
++++ b/include/linux/power/max77705_charger.h
+@@ -216,6 +216,7 @@ struct max77705_charger_data {
+ 	struct iio_channel	*temp_chan;
+ 	struct delayed_work	safety_work;
+ 	struct mutex		lock;
++	struct mutex		usbc_mbox;	/* one USB-C mailbox command at a time */
+ 	bool			safety_ready;
+ 	bool			user_inhibit;
+ 	struct power_supply	*fg_psy;	/* battery, for the capacity window */
+@@ -251,7 +252,8 @@ struct max77705_charger_data {
+ 	bool			boost_fault;	/* tripped: no boost until detach */
+ 	unsigned int		otg_soc_min;	/* no boost below this capacity, % */
+ 	unsigned long		boost_offs;
+-	struct i2c_adapter	*usbc_adap;	/* USB-C block, read only, not claimed */
++	struct i2c_adapter	*usbc_adap;	/* USB-C block, not claimed */
++	struct max77705_dp	*dp;		/* video output, NULL without it */
+ 	int			usb_type;
+ 	unsigned int		cv_reg;		/* encoded target, from DT */
+ 	unsigned long		limit_rewrites;
+@@ -263,4 +265,16 @@ struct max77705_charger_data {
+ 	bool			wdt_expired_logged;
+ };
+ 
++/* USB-C block of the same chip: address, and the firmware's mailbox */
++#define MAX77705_USBC_ADDR		0x25
++#define MAX77705_USBC_SOURCE_VDM	3	/* SET_ALTERNATEMODE: source + VDM */
++
++int max77705_usbc_xfer(struct max77705_charger_data *chg, u8 opcode, const u8 *tx,
++		       unsigned int tx_len, u8 *rx, unsigned int rx_len, unsigned int wait_ms);
++
++/* max77705_dp.c; set_attached runs under chg->lock and only takes note */
++int max77705_dp_init(struct max77705_charger_data *chg);
++void max77705_dp_set_attached(struct max77705_charger_data *chg, bool attached);
++void max77705_dp_release(struct max77705_charger_data *chg);
++
+ #endif /* __MAX77705_CHARGER_H */
+-- 
+2.56.1
+

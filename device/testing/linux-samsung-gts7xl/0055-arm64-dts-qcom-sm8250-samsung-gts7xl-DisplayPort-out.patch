@@ -1,0 +1,98 @@
+From 218c2c56c64eaad9b5c12e46785d668eaa2c6b6e Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Sun, 29 Nov 2026 07:14:02 +0700
+Subject: [PATCH] arm64: dts: qcom: sm8250-samsung-gts7xl: DisplayPort output
+ chain
+
+Enable the QMP combo PHY (DP only; USB stays high speed) and the DP
+controller, ending in a dp-connector so the display does not defer. L18A at
+the stock 0.912 V for the PHY. No hot plug detection yet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sm8250-samsung-gts7xl.dts   | 48 +++++++++++++++++++
+ 1 file changed, 48 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+index e6c719466..8c366c350 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+@@ -397,6 +397,18 @@ sec-debug-rdx@100000000 {
+ 			no-map;
+ 		};
+ 	};
++
++	/* end of the DisplayPort chain; without it the whole display would defer */
++	usbc-dp-connector {
++		compatible = "dp-connector";
++		type = "full-size";
++
++		port {
++			usbc_dp_con_in: endpoint {
++				remote-endpoint = <&usb_1_qmpphy_out>;
++			};
++		};
++	};
+ };
+ 
+ /* Audio DSP. Samsung-signed image from NON-HLOS (tools/extract-adsp.py). */
+@@ -521,6 +533,14 @@ vreg_l17a_3p0: ldo17 {
+ 			regulator-max-microvolt = <3008000>;
+ 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+ 		};
++
++		/* QMP USB3/DP PHY core, stock L18A at 0.912 V */
++		vreg_l18a_0p912: ldo18 {
++			regulator-name = "vreg_l18a_0p912";
++			regulator-min-microvolt = <912000>;
++			regulator-max-microvolt = <912000>;
++			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
++		};
+ 	};
+ 
+ 	/* PM8150L ("pm8150a" in the stock tree) */
+@@ -855,6 +875,15 @@ &mdss {
+ 	status = "okay";
+ };
+ 
++&mdss_dp {
++	status = "okay";
++};
++
++&mdss_dp_out {
++	data-lanes = <0 1 2 3>;
++	remote-endpoint = <&usb_1_qmpphy_dp_in>;
++};
++
+ &mdss_dsi0 {
+ 	vdda-supply = <&vreg_l9a_1p2>;
+ 
+@@ -1354,6 +1383,25 @@ &usb_1_dwc3 {
+ 	phy-names = "usb2-phy";
+ };
+ 
++/*
++ * USB-C video out (DisplayPort Alt Mode), docs/usbc-dp-design.md. The combo PHY
++ * only serves DP here; USB stays at high speed on the HS PHY.
++ */
++&usb_1_qmpphy {
++	status = "okay";
++	mode-switch;
++	vdda-phy-supply = <&vreg_l18a_0p912>;
++	vdda-pll-supply = <&vreg_l9a_1p2>;
++};
++
++&usb_1_qmpphy_dp_in {
++	remote-endpoint = <&mdss_dp_out>;
++};
++
++&usb_1_qmpphy_out {
++	remote-endpoint = <&usbc_dp_con_in>;
++};
++
+ &usb_1_hsphy {
+ 	vdda-pll-supply = <&vreg_l5a_0p88>;
+ 	vdda18-supply = <&vreg_l12a_1p8>;
+-- 
+2.56.1
+
