@@ -2,7 +2,7 @@
 # Kernel config based on: linux-postmarketos-qcom-sm8250 (refreshed with olddefconfig)
 pkgname=linux-samsung-gts7xl
 pkgver=7.3.4
-pkgrel=31
+pkgrel=34
 pkgdesc="Mainline kernel for Samsung Galaxy Tab S7+ 5G (gts7xl)"
 arch="aarch64"
 _carch="arm64"
@@ -92,6 +92,8 @@ source="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
 	0057-power-supply-max77705-DisplayPort-Alt-Mode-through-t.patch
 	0058-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-video-out.patch
 	0059-power-supply-max77705-gts7xl-2.1-A-charge-current-on.patch
+	0060-power-supply-max77705-host-role-behind-a-powered-PD-.patch
+	0061-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
 	"
 builddir="$srcdir/linux-$pkgver"
 
@@ -194,4 +196,6 @@ d19e99a167bf83cb6f194500f754f5b1a7d8ab7b33731bf45887025b45eeb81abf69a48ee28d9a2b
 0e36e9a81e2c7eba273bd58e8d4bfbbacfec8978b8e08165765b95d242a12dd1d20a04b90b9b97b668116bdbf25ea7f0137bb5c6098f4956aa8f7741b0a7dd7d  0057-power-supply-max77705-DisplayPort-Alt-Mode-through-t.patch
 3bd73854f4de442eaa2c1219ba17ebe7adbf74b97d7d031ac51e8fa3d437d8c7a3bc082d7aec983d37a69857c34be8f4506d06bb236c53287a63a8aaf62cd0d5  0058-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-video-out.patch
 08d5647b12d099bdc738f10c7cd9089e8d8e659d328d41df5b24d7f284598c976f023b6a58f860f9fadd714def3438dbce73b35dd4f2a18bee2933bf4c8086fd  0059-power-supply-max77705-gts7xl-2.1-A-charge-current-on.patch
+745bc3aed9794c9e91a7c0ff5fef6ad4492fc592862b757c364b62f9ce899fe8f116975e1b5bef8089d451eff6ccab5d1900094c248e3244fc5f970b81a32d6f  0060-power-supply-max77705-host-role-behind-a-powered-PD-.patch
+7a66a17dad0e096d763ea48e7cae64492ea4deb8f4f0f111ecea07dce86f320d2a784e5ef81adb721a31af03398cb0b85b950464afaf92855afaf64d1d3d9605  0061-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
 "
