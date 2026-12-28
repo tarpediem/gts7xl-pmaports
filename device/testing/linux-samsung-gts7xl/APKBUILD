@@ -2,7 +2,7 @@
 # Kernel config based on: linux-postmarketos-qcom-sm8250 (refreshed with olddefconfig)
 pkgname=linux-samsung-gts7xl
 pkgver=7.3.11
-pkgrel=37
+pkgrel=38
 pkgdesc="Mainline kernel for Samsung Galaxy Tab S7+ 5G (gts7xl)"
 arch="aarch64"
 _carch="arm64"
@@ -95,6 +95,17 @@ source="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
 	0060-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
 	0061-arm64-dts-qcom-sm8250-samsung-gts7xl-drop-the-unused.patch
 	0062-drm-panel-s6tuum3-display-on-after-the-first-frame.patch
+	0063-Revert-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
+	0064-Revert-media-i2c-s5k3m5-probe-with-a-19.2-MHz-MCLK-s.patch
+	0065-gts7xlwifi-add-the-rear-camera.patch
+	0066-gts7xlwifi-add-the-rear-camera-focus-motor.patch
+	0067-gts7xlwifi-add-the-front-and-ultrawide-cameras.patch
+	0068-gts7xlwifi-fix-cameras-randomly-not-answering.patch
+	0069-media-s5k-tab-both-sensors-use-GBRG-colour-order.patch
+	0070-media-cameras-add-the-stock-low-resolution-modes.patch
+	0071-media-i2c-dw9807-vcm-skip-system-sleep-while-runtime.patch
+	0072-media-cameras-keep-the-exposure-across-sensor-mode-c.patch
+	0073-arm64-dts-qcom-sm8250-samsung-gts7xl-add-the-three-c.patch
 	"
 builddir="$srcdir/linux-$pkgver"
 
@@ -138,7 +149,7 @@ package() {
 
 sha512sums="
 81399888aa696b1010dbd496b0cf661354e56a70798529b4c7e83da28970c4f01703880fef7ae3d41d14154c2a9aded5bb2efaa6be0064b7a330a90ddcd6efd4  linux-7.3.11.tar.xz
-a83112a6303cb492e63a204d8cb2327d3bf7618eb742bbe7b8cb0165877e92b5c7b42ce7060aa9626b749df6b9797f8d2ab5534eaea4bf777b5f5425e1029542  config-samsung-gts7xl.aarch64
+c06ca111277d9e8058d9b1eaa82180cc696886203765ce493c64ef5e1cdf9a629e7505ceff395d1bd47770f9d5a700b75e4cdd3cdf70b2a5479c326145c92482  config-samsung-gts7xl.aarch64
 b215e9d54beb2786539a2ad67e4995d64bddc7e9367ce94581a0607e2d1b513775884d52db4f93f780dc6e2f59d1f66112a78da9096d6774863e39fedf708850  0001-arm64-dts-qcom-sm8250-add-Samsung-Galaxy-Tab-S7-5G-s.patch
 929c82387a798c78ba9771eca8f89e17a31de2e8f141bfffd9a261bb96d106509044af96b94cc58f95c6bf2f2ddd74cf475d8e5f0e56681680ab5d4ea5a1f4bf  0002-arm64-dts-qcom-sm8250-samsung-gts7xl-memory-map-psto.patch
 77aa0960ac8b9e53daa826f2b5c269533f369f0afa8518b228616556dd336a66df06538dd114e7a09f5531649a62392c8876dc67aa698215d2b0d4a787bbccd3  0003-Input-pm8941-pwrkey-select-the-warm-PS_HOLD-reset-at.patch
@@ -201,4 +212,15 @@ d1789e3d7194e197544dd84343b2554dd7248417e4e76c68f5906f3bc5a64697b6c17b8e80219aeb
 369d8931138bf9548fd70e9f908a5dbbc674c38ddbced5e2dae794240b512db3d9775496869ee95c5cdefccc324c86a3311a73ca1835ad9003645955682050ac  0060-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
 4b460d473d44ff06e678040758b02f74e6ddf9ae26e2971c0eb3a2cda92ec592a97da548870d5bf84647b8a1cb3322f16af4d3a0fab08c71de8c2b89e086dbe0  0061-arm64-dts-qcom-sm8250-samsung-gts7xl-drop-the-unused.patch
 e15bdbfb91648f4e268cc1568260aa83d162f2b48b343ba2a833fdc6db382c25aa5a7ef8fa64cb9fce54ed70364a984bb5e830285be63dfd84cdbad56ceaa956  0062-drm-panel-s6tuum3-display-on-after-the-first-frame.patch
+49768c52ff957fb6fcd3c8a7d21609a599f5b2bcac11b1767d76a373499214452f2d7fa5cf328fe5a871448b554a4a35dba76c279b03ea78eb9999a7f710a284  0063-Revert-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
+6f51e5e69920e04a443cf8f8edab171084448a448568adfabe7349d3d0e6aa695b062d5f643aadac12190c8b769ee24c54a8396321c5c1b6d8faec8b7bdd3e8e  0064-Revert-media-i2c-s5k3m5-probe-with-a-19.2-MHz-MCLK-s.patch
+3bc568ea4af6f54d4023b322e884e752825dfe8ea65f563ea15ea90add9744b96e7de1ebf51c0e8ee6a6876c515bf5af012a91a89a146b16525b5abbad8515aa  0065-gts7xlwifi-add-the-rear-camera.patch
+3e19b942f10a272bc8e689d58288b178059a515dd632464c18fcd512f45fa5677d386c4a495af6b826cdd0de0c8b1e1d9cd882b649ca24c5d13acccd3d49dca6  0066-gts7xlwifi-add-the-rear-camera-focus-motor.patch
+aeb68f760d758b5d6d9a987fb2d3f3c5a34c03771602142e272eb0ebb9eee51e64ec29ba02002758c9d0c8289bde572328a6fb7fed00e4861c56d37c561c631c  0067-gts7xlwifi-add-the-front-and-ultrawide-cameras.patch
+53be33a5c316aa0e3dd885dfc6906416534830042af9ca8c98a603638c796493baf7bd3402ad78dfc5783e65c4f2814c23c9bd2a12de47ff587d3d681ced825e  0068-gts7xlwifi-fix-cameras-randomly-not-answering.patch
+d22feb23e1bc109fb8a1d049cae65700ec336ff4d9360001f683afa0a2e7b403e6cd1ff7b76572967616b7fc809caea3f6685505d3c4ee052b89df9bd586c189  0069-media-s5k-tab-both-sensors-use-GBRG-colour-order.patch
+7e485918954b7052247c15fc79393d874e60d40dd82791e720af3440175958273ab592e20d3eea875342b27f63f3385c95ecfe22f5c5c334e59d411a2884ea3e  0070-media-cameras-add-the-stock-low-resolution-modes.patch
+7c738e18a5cb2c9909af6e90f2f05c0b42c9baf42cfc47bc5257967797173714bd606508de8fde425bc4494a624b86e626bea767fabaeba11ccdfa902a5616b9  0071-media-i2c-dw9807-vcm-skip-system-sleep-while-runtime.patch
+97691eb05fa2f773a39dd3dc6a8ad331bd35b1cac8bc13a8215c9c9673c7dc0e478ed28231c77fc7ac93c8ed787e83b10518ee1a1c3ef07f0a12ad7ef9ac1d99  0072-media-cameras-keep-the-exposure-across-sensor-mode-c.patch
+7e1c13de93f70744c1c6cd77ff0213a7e7b752493f570ae8c3625e152fbe5d31bd22a1e66a3bebf529ad340e5ec0d5f56943b32f8848538315175b646f68475d  0073-arm64-dts-qcom-sm8250-samsung-gts7xl-add-the-three-c.patch
 "

@@ -1,0 +1,500 @@
+From c50af5643c24ae76698b00ddcab3d6679bcafd92 Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Mon, 28 Dec 2026 10:29:34 +0700
+Subject: [PATCH 73/73] arm64: dts: qcom: sm8250-samsung-gts7xl: add the three
+ cameras
+
+Rear S5K3M5 with its focus motor, front S5K4HA and ultrawide S5K5E9. Buses,
+addresses, GPIOs and supplies come from the stock tree; the reversed lanes of
+the rear camera, the link frequencies and the CAMNOC rate from JeyKul's port to
+the Wi-Fi model. Replaces the separate test tree of the rear camera.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/Makefile             |   1 -
+ .../qcom/sm8250-samsung-gts7xl-cameras.dtsi   | 293 ++++++++++++++++++
+ .../qcom/sm8250-samsung-gts7xl-rearcam.dts    | 149 ---------
+ .../boot/dts/qcom/sm8250-samsung-gts7xl.dts   |   2 +
+ 4 files changed, 295 insertions(+), 150 deletions(-)
+ create mode 100644 arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi
+ delete mode 100644 arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-rearcam.dts
+
+diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 481f79f69..d5ac0c856 100644
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -365,7 +365,6 @@ dtb-$(CONFIG_ARCH_QCOM)	+= sm8150-sony-xperia-kumano-griffin.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-hdk.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-mtp.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-samsung-gts7xl.dtb
+-dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-samsung-gts7xl-rearcam.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-samsung-r8q.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-samsung-x1q.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-sony-xperia-edo-pdx203.dtb
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi
+new file mode 100644
+index 000000000..773e7b531
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi
+@@ -0,0 +1,293 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Samsung Galaxy Tab S7+ 5G (gts7xl): the three cameras.
++ *
++ * Buses, addresses, GPIOs and supplies are those of the stock tree of the
++ * SM-T976B (qcom,cam-sensor0..2, cam-res-mgr). Lane order, link frequencies
++ * and clock rates come from JeyKul's port to the Wi-Fi model:
++ * https://github.com/JeyKul/gts7xl-mainline (linux-patches 0033 to 0036).
++ *
++ * All supplies are external load switches: the SoC drives their enable pin
++ * only, no voltage is set here.
++ */
++
++#include <dt-bindings/clock/qcom,camcc-sm8250.h>
++#include <dt-bindings/media/video-interfaces.h>
++
++/ {
++	/* Shared by the three cameras: they stop answering when it is cycled */
++	vreg_cam_vio: regulator-cam-vio {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_vio";
++		gpio = <&tlmm 37 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <1000>;
++		regulator-always-on;
++	};
++
++	vreg_cam_rear_vana: regulator-cam-rear-vana {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_rear_vana";
++		gpio = <&tlmm 39 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <1000>;
++		off-on-delay-us = <50000>;
++		vin-supply = <&vreg_cam_vio>;
++	};
++
++	vreg_cam_front_vana: regulator-cam-front-vana {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_front_vana";
++		gpio = <&tlmm 38 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <1000>;
++		off-on-delay-us = <50000>;
++		vin-supply = <&vreg_cam_vio>;
++	};
++
++	vreg_cam_wide_vana: regulator-cam-wide-vana {
++		compatible = "regulator-fixed";
++		regulator-name = "cam_wide_vana";
++		gpio = <&tlmm 42 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <1000>;
++		off-on-delay-us = <50000>;
++		vin-supply = <&vreg_cam_vio>;
++	};
++};
++
++&camss {
++	/* Left at 19.2 MHz by the bootloader: too slow for the VFE to write a frame */
++	assigned-clocks = <&camcc CAM_CC_CAMNOC_AXI_CLK_SRC>,
++			  <&camcc CAM_CC_SLOW_AHB_CLK_SRC>;
++	assigned-clock-rates = <400000000>, <80000000>;
++
++	vdda-phy-supply = <&vreg_l5a_0p88>;
++	vdda-pll-supply = <&vreg_l9a_1p2>;
++
++	status = "okay";
++
++	ports {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		port@0 {
++			reg = <0>;
++
++			csiphy0_ep: endpoint {
++				clock-lanes = <7>;
++				/* Wired in reverse */
++				data-lanes = <3 2 1 0>;
++				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
++				remote-endpoint = <&cam_rear_ep>;
++			};
++		};
++
++		port@2 {
++			reg = <2>;
++
++			csiphy2_ep: endpoint {
++				clock-lanes = <7>;
++				data-lanes = <0 1>;
++				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
++				remote-endpoint = <&cam_wide_ep>;
++			};
++		};
++
++		port@3 {
++			reg = <3>;
++
++			csiphy3_ep: endpoint {
++				clock-lanes = <7>;
++				data-lanes = <0 1 2 3>;
++				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
++				remote-endpoint = <&cam_front_ep>;
++			};
++		};
++	};
++};
++
++&cci0 {
++	status = "okay";
++};
++
++&cci1 {
++	status = "okay";
++};
++
++&cci0_i2c0 {
++	/* Rear, 13 MP */
++	camera@2d {
++		compatible = "samsung,s5k3m5";
++		reg = <0x2d>;
++
++		clocks = <&camcc CAM_CC_MCLK0_CLK>;
++		assigned-clocks = <&camcc CAM_CC_MCLK0_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 73 GPIO_ACTIVE_LOW>;
++
++		afvdd-supply = <&vreg_cam_rear_vana>;
++		vdda-supply = <&vreg_cam_rear_vana>;
++		vddd-supply = <&vreg_cam_rear_vana>;
++		vddio-supply = <&vreg_cam_vio>;
++
++		pinctrl-0 = <&cam_rear_default>;
++		pinctrl-names = "default";
++
++		lens-focus = <&cam_rear_focus>;
++
++		orientation = <1>;
++		rotation = <90>;
++
++		port {
++			cam_rear_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <691200000>;
++				remote-endpoint = <&csiphy0_ep>;
++			};
++		};
++	};
++};
++
++&cci0_i2c1 {
++	/* Front, 8 MP */
++	camera@2d {
++		compatible = "samsung,s5k4ha";
++		reg = <0x2d>;
++
++		clocks = <&camcc CAM_CC_MCLK2_CLK>;
++		assigned-clocks = <&camcc CAM_CC_MCLK2_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 30 GPIO_ACTIVE_LOW>;
++
++		vana-supply = <&vreg_cam_front_vana>;
++		vio-supply = <&vreg_cam_vio>;
++
++		pinctrl-0 = <&cam_front_default>;
++		pinctrl-names = "default";
++
++		orientation = <0>;
++		rotation = <270>;
++
++		port {
++			cam_front_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <792000000>;
++				remote-endpoint = <&csiphy3_ep>;
++			};
++		};
++	};
++};
++
++&cci1_i2c0 {
++	/* Rear ultrawide, 5 MP */
++	camera@10 {
++		compatible = "samsung,s5k5e9";
++		reg = <0x10>;
++
++		clocks = <&camcc CAM_CC_MCLK1_CLK>;
++		assigned-clocks = <&camcc CAM_CC_MCLK1_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 78 GPIO_ACTIVE_LOW>;
++
++		vana-supply = <&vreg_cam_wide_vana>;
++		vio-supply = <&vreg_cam_vio>;
++
++		pinctrl-0 = <&cam_wide_default>;
++		pinctrl-names = "default";
++
++		orientation = <1>;
++		rotation = <90>;
++
++		port {
++			cam_wide_ep: endpoint {
++				data-lanes = <1 2>;
++				link-frequencies = /bits/ 64 <897600000>;
++				remote-endpoint = <&csiphy2_ep>;
++			};
++		};
++	};
++};
++
++&cci1_i2c1 {
++	/* Focus motor of the rear camera, a DW9808 */
++	cam_rear_focus: lens@c {
++		compatible = "dongwoon,dw9807-vcm";
++		reg = <0x0c>;
++		vdd-supply = <&vreg_cam_rear_vana>;
++	};
++};
++
++&tlmm {
++	cam_rear_default: cam-rear-default-state {
++		mclk-pins {
++			pins = "gpio94";
++			function = "cam_mclk";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		rst-pins {
++			pins = "gpio73";
++			function = "gpio";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		pwr-pins {
++			pins = "gpio37", "gpio39";
++			function = "gpio";
++			drive-strength = <2>;
++			bias-disable;
++		};
++	};
++
++	cam_front_default: cam-front-default-state {
++		mclk-pins {
++			pins = "gpio96";
++			function = "cam_mclk";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		rst-pins {
++			pins = "gpio30";
++			function = "gpio";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		pwr-pins {
++			pins = "gpio38";
++			function = "gpio";
++			drive-strength = <2>;
++			bias-disable;
++		};
++	};
++
++	cam_wide_default: cam-wide-default-state {
++		mclk-pins {
++			pins = "gpio95";
++			function = "cam_mclk";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		rst-pins {
++			pins = "gpio78";
++			function = "gpio";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		pwr-pins {
++			pins = "gpio42";
++			function = "gpio";
++			drive-strength = <2>;
++			bias-disable;
++		};
++	};
++};
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-rearcam.dts b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-rearcam.dts
+deleted file mode 100644
+index 1c839b46c..000000000
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-rearcam.dts
++++ /dev/null
+@@ -1,149 +0,0 @@
+-// SPDX-License-Identifier: GPL-2.0-only
+-/*
+- * Samsung Galaxy Tab S7+ 5G (gts7xl): test tree for the rear wide camera.
+- *
+- * NOT for the BOOT image: a separate DTB to kexec into while the rear camera
+- * is brought up. Never booted yet.
+- *
+- * Stock (T976BXXS7DXH1, qcom,cam-sensor0 + camx module
+- * com.samsung.sensormodule.0_lsi_s5k3m5.bin): Samsung S5K3M5 on CCI0 master 0
+- * at 0x2d (stock "slave-addr = <0x5a>", 8-bit), CSIPHY0, 4 lanes
+- * (laneAssign 0x3210), MCLK0 on gpio94, reset gpio73 (active low), analog
+- * supply switched by gpio39 (also the actuator VAF) and I/O supply by gpio37
+- * (shared by every camera, stock cam-res-mgr). Both are external load
+- * switches/LDOs: the SoC only drives their enable pins, no voltage is set
+- * here. Stock power-up: VIO, 1 ms, VANA, 1 ms, reset released, 1 ms, MCLK,
+- * 8 ms. No separate digital supply in the stock sequence.
+- *
+- * MCLK stays at the stock 19.2 MHz: the mainline s5k3m5 driver only has
+- * 24 MHz register tables, so with the gts7xl patch it probes and identifies
+- * the sensor but refuses to stream. Switching to 24 MHz (inside the sensor's
+- * input range, but not what stock does) is the next step for images. Link
+- * frequency 602.5 MHz (mainline table). Autofocus actuator (0x0c) and EEPROM
+- * (0x58) are not described.
+- */
+-
+-#include "sm8250-samsung-gts7xl.dts"
+-
+-#include <dt-bindings/clock/qcom,camcc-sm8250.h>
+-#include <dt-bindings/media/video-interfaces.h>
+-
+-/ {
+-	/* Stock cam_vio_pwr_active (gpio37) */
+-	vreg_cam_vio: regulator-cam-vio {
+-		compatible = "regulator-fixed";
+-		regulator-name = "cam_vio";
+-		gpio = <&tlmm 37 GPIO_ACTIVE_HIGH>;
+-		enable-active-high;
+-		startup-delay-us = <1000>;
+-
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&cam_vio_en>;
+-	};
+-
+-	/* Stock cam_rear_pwr_active (gpio39): VANA of the sensor, VAF of the lens */
+-	vreg_cam_rear_vana: regulator-cam-rear-vana {
+-		compatible = "regulator-fixed";
+-		regulator-name = "cam_rear_vana";
+-		gpio = <&tlmm 39 GPIO_ACTIVE_HIGH>;
+-		enable-active-high;
+-		startup-delay-us = <1000>;
+-		vin-supply = <&vreg_cam_vio>;
+-
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&cam_rear_vana_en>;
+-	};
+-};
+-
+-&camss {
+-	vdda-phy-supply = <&vreg_l5a_0p88>;
+-	vdda-pll-supply = <&vreg_l9a_1p2>;
+-
+-	status = "okay";
+-
+-	ports {
+-		#address-cells = <1>;
+-		#size-cells = <0>;
+-
+-		port@0 {
+-			reg = <0>;
+-
+-			csiphy0_ep: endpoint {
+-				clock-lanes = <7>;
+-				data-lanes = <0 1 2 3>;
+-				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
+-				remote-endpoint = <&s5k3m5_ep>;
+-			};
+-		};
+-	};
+-};
+-
+-&cci0 {
+-	status = "okay";
+-};
+-
+-&cci0_i2c0 {
+-	camera@2d {
+-		compatible = "samsung,s5k3m5";
+-		reg = <0x2d>;
+-
+-		clocks = <&camcc CAM_CC_MCLK0_CLK>;
+-		assigned-clocks = <&camcc CAM_CC_MCLK0_CLK>;
+-		assigned-clock-rates = <19200000>;
+-
+-		reset-gpios = <&tlmm 73 GPIO_ACTIVE_LOW>;
+-
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&cam_rear_default>;
+-
+-		afvdd-supply = <&vreg_cam_rear_vana>;
+-		vdda-supply = <&vreg_cam_rear_vana>;
+-		vddd-supply = <&vreg_cam_rear_vana>;
+-		vddio-supply = <&vreg_cam_vio>;
+-
+-		/* stock sensor-position-yaw 180 (back), roll 90 */
+-		orientation = <1>;
+-		rotation = <90>;
+-
+-		port {
+-			s5k3m5_ep: endpoint {
+-				data-lanes = <1 2 3 4>;
+-				link-frequencies = /bits/ 64 <602500000>;
+-				remote-endpoint = <&csiphy0_ep>;
+-			};
+-		};
+-	};
+-};
+-
+-&tlmm {
+-	/* Stock cam_sensor_mclk0_active + cam_sensor_active_rear */
+-	cam_rear_default: cam-rear-default-state {
+-		mclk-pins {
+-			pins = "gpio94";
+-			function = "cam_mclk";
+-			drive-strength = <4>;
+-			bias-disable;
+-		};
+-
+-		rst-pins {
+-			pins = "gpio73";
+-			function = "gpio";
+-			drive-strength = <2>;
+-			bias-disable;
+-		};
+-	};
+-
+-	cam_vio_en: cam-vio-en-state {
+-		pins = "gpio37";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-disable;
+-	};
+-
+-	cam_rear_vana_en: cam-rear-vana-en-state {
+-		pins = "gpio39";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-disable;
+-	};
+-};
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+index 0a8eb1f4c..86dbd38b4 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+@@ -1541,3 +1541,5 @@ &venus {
+ 	firmware-name = "qcom/sm8250/samsung/gts7xl/venus.mbn";
+ 	status = "okay";
+ };
++
++#include "sm8250-samsung-gts7xl-cameras.dtsi"
+-- 
+2.56.1
+
