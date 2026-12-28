@@ -1,7 +1,7 @@
-From 93877676c542b6be8426c13aa26fd6c54c1de069 Mon Sep 17 00:00:00 2001
+From 0d08da5e6b7c1563f4de4ab030cf2bf289cd6492 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 10:49:17 +0700
-Subject: [PATCH 8/8] arm64: dts: qcom: sm8250-samsung-gts7xl: 100 ms minimum
+Subject: [PATCH 08/62] arm64: dts: qcom: sm8250-samsung-gts7xl: 100 ms minimum
  panel off time
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -23,5 +23,5 @@ index 937d80c36..3ef13f791 100644
  		pinctrl-names = "default";
  		pinctrl-0 = <&panel_vdd_en>;
 -- 
-2.56.0
+2.56.1
 

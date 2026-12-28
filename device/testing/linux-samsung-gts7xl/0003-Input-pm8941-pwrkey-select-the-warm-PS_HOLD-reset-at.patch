@@ -1,8 +1,8 @@
-From a67de047d399052f54313fe6e74ef927417f5ab6 Mon Sep 17 00:00:00 2001
+From b434ae23d659bfbb2c6bd7bbcbaa15c65f653a7f Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 09:30:38 +0700
-Subject: [PATCH] Input: pm8941-pwrkey - select the warm PS_HOLD reset at probe
- with reboot=warm
+Subject: [PATCH 03/62] Input: pm8941-pwrkey - select the warm PS_HOLD reset at
+ probe with reboot=warm
 
 The PS_HOLD reset type is only written from the reboot notifier. A panic
 restarts through emergency_restart(), which does not call the reboot
@@ -108,5 +108,5 @@ index 53249d2c0..7d91d6e41 100644
  
  	wakeup = pwrkey->data->wakeup_source_default ||
 -- 
-2.56.0
+2.56.1
 

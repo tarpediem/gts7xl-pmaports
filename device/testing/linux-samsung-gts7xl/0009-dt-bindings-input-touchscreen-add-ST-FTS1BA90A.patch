@@ -1,7 +1,7 @@
-From d49d342aa58debe5683574f7ca32920f171b05bb Mon Sep 17 00:00:00 2001
+From a1483d4157e1e060683297a273163b08bc540d66 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:13:52 +0700
-Subject: [PATCH 09/11] dt-bindings: input: touchscreen: add ST FTS1BA90A
+Subject: [PATCH 09/62] dt-bindings: input: touchscreen: add ST FTS1BA90A
 
 Binding for the fts1b generation of the STMicroelectronics FingerTip
 controller (Samsung Galaxy Tab S7+). Its command set and event format
@@ -15,7 +15,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/Documentation/devicetree/bindings/input/touchscreen/st,fts1ba90a.yaml b/Documentation/devicetree/bindings/input/touchscreen/st,fts1ba90a.yaml
 new file mode 100644
-index 000000000..f9c5d4b1a
+index 000000000..388306c63
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/input/touchscreen/st,fts1ba90a.yaml
 @@ -0,0 +1,67 @@
@@ -87,5 +87,5 @@ index 000000000..f9c5d4b1a
 +        };
 +    };
 -- 
-2.56.0
+2.56.1
 

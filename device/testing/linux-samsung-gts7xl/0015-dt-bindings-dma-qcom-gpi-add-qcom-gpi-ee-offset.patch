@@ -1,7 +1,7 @@
-From e3daa7d7eddd89be8d61dd2504d281c7ba7107f2 Mon Sep 17 00:00:00 2001
+From ac427d4c687fdc0cbf7e31b812267383aec2657e Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:49:13 +0700
-Subject: [PATCH 15/17] dt-bindings: dma: qcom,gpi: add qcom,gpi-ee-offset
+Subject: [PATCH 15/62] dt-bindings: dma: qcom,gpi: add qcom,gpi-ee-offset
 
 Some firmware partitions the GSI between execution environments
 differently from the SoC default (the Samsung SM8250 stock tree uses
@@ -32,5 +32,5 @@ index 54dca6232..eb1324303 100644
    - compatible
    - reg
 -- 
-2.56.0
+2.56.1
 

@@ -1,7 +1,7 @@
-From 6fa9d5cea7c1bc806cf3cd18975e28b250dead35 Mon Sep 17 00:00:00 2001
+From 576fe05a20db8a41acf3917d214a93e8e6774b9c Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:28:14 +0700
-Subject: [PATCH 12/13] Input: stmfts1b: probe asynchronously, bound the polls
+Subject: [PATCH 12/62] Input: stmfts1b: probe asynchronously, bound the polls
 
 Prefer asynchronous probe and cap the ready poll at ~1 s and the
 command echo poll at ~0.5 s, so a missing or silent controller cannot
@@ -64,5 +64,5 @@ index b36327165..cb031fb8e 100644
  	.probe = stmfts1b_probe,
  	.id_table = stmfts1b_id,
 -- 
-2.56.0
+2.56.1
 

@@ -1,8 +1,8 @@
-From 4cb39cb882e2774420cd4a63afb2b58716ce3142 Mon Sep 17 00:00:00 2001
+From 438d561a76736edc7d7ab307c78007b7cfd9f843 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:34:29 +0700
-Subject: [PATCH] arm64: dts: qcom: sm8250-samsung-gts7xl: L13A on the PLDO
- voltage grid
+Subject: [PATCH 14/62] arm64: dts: qcom: sm8250-samsung-gts7xl: L13A on the
+ PLDO voltage grid
 
 3300000 uV is not a PMIC5 PLDO step (1504000 + n * 8000). The regulator
 core rejected the constraints, the whole PM8150 RPMh regulator device
@@ -41,5 +41,5 @@ index cace7ae71..acca73ef7 100644
  		};
  
 -- 
-2.56.0
+2.56.1
 

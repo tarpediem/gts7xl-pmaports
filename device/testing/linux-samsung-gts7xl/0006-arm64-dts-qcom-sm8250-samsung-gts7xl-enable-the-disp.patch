@@ -1,7 +1,7 @@
-From 657f2849325d3ae0092857c9af0cbc541e228f3a Mon Sep 17 00:00:00 2001
+From 7ac30db63e113bc58464db0050fc82e7d5bf6d2f Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 10:34:04 +0700
-Subject: [PATCH 6/6] arm64: dts: qcom: sm8250-samsung-gts7xl: enable the
+Subject: [PATCH 06/62] arm64: dts: qcom: sm8250-samsung-gts7xl: enable the
  display
 
 MDSS, DSI0 and its PHY with the S6TUUM3 AMSA24VU01 panel: octa-vdd
@@ -175,5 +175,5 @@ index 1549255a3..937d80c36 100644
  
  &ufs_mem_hc {
 -- 
-2.56.0
+2.56.1
 

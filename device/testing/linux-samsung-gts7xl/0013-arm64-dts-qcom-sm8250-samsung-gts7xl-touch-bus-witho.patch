@@ -1,7 +1,7 @@
-From ca16d990d2cb69b8bd98b36ea3d4e4d25ee764a0 Mon Sep 17 00:00:00 2001
+From b4e28a98645eddc11d961c936d4e7c8f8b413bb9 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:28:14 +0700
-Subject: [PATCH 13/13] arm64: dts: qcom: sm8250-samsung-gts7xl: touch bus
+Subject: [PATCH 13/62] arm64: dts: qcom: sm8250-samsung-gts7xl: touch bus
  without GPI DMA
 
 The r7 image with gpi_dma0 enabled did not boot (no USB, MDSS never
@@ -42,5 +42,5 @@ index ee9618f0a..cace7ae71 100644
  
  	status = "okay";
 -- 
-2.56.0
+2.56.1
 

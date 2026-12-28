@@ -1,7 +1,7 @@
-From b739d846f59dc8fa3c3277526af4461239d38fd3 Mon Sep 17 00:00:00 2001
+From 4f1eabaaf7daa4af4fbd71c5c51f409a3dc52eb2 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:13:52 +0700
-Subject: [PATCH 10/11] Input: add ST FTS1BA90A touchscreen driver
+Subject: [PATCH 10/62] Input: add ST FTS1BA90A touchscreen driver
 
 Minimal driver for the fts1b FingerTip controller, protocol from the
 Samsung vendor driver: power on (avdd, 1 ms, vdd, 5 ms), system reset,
@@ -629,5 +629,5 @@ index 000000000..b36327165
 +MODULE_DESCRIPTION("STMicroelectronics FTS1BA90A touchscreen driver");
 +MODULE_LICENSE("GPL");
 -- 
-2.56.0
+2.56.1
 

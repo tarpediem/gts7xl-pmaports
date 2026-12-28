@@ -1,7 +1,7 @@
-From 56ca2788001e8c52aa4f66368141e618f5b3bc7f Mon Sep 17 00:00:00 2001
+From 2ee99a8b711c449b695232ed08488f1c7a24d6a3 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:49:13 +0700
-Subject: [PATCH 17/17] arm64: dts: qcom: sm8250-samsung-gts7xl: GPI DMA for
+Subject: [PATCH 17/62] arm64: dts: qcom: sm8250-samsung-gts7xl: GPI DMA for
  the touch bus
 
 r9 showed SE5 in GSI mode (geni-i2c: Failed to get tx DMA ch), so i2c5
@@ -49,5 +49,5 @@ index acca73ef7..0fbbafc0f 100644
  
  	status = "okay";
 -- 
-2.56.0
+2.56.1
 

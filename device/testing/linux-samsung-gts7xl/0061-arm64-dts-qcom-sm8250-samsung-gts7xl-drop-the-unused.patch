@@ -1,0 +1,30 @@
+From ae3340f8098b58d2a6714ce4223750828cb52519 Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Mon, 28 Dec 2026 08:27:49 +0700
+Subject: [PATCH 61/62] arm64: dts: qcom: sm8250-samsung-gts7xl: drop the
+ unused ADSP remote heap
+
+sm8250.dtsi now reserves it as no-map (it was a reusable CMA pool), so it
+would take 8 MiB from the system for nothing: the ADSP FastRPC channel does
+not use it on this board.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+index 10e017643..0a8eb1f4c 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl.dts
+@@ -40,6 +40,7 @@
+ /delete-node/ &adsp_mem;
+ /delete-node/ &spss_mem;
+ /delete-node/ &cdsp_secure_heap;
++/delete-node/ &adsp_rpc_remote_heap_mem;
+ 
+ / {
+ 	model = "Samsung Galaxy Tab S7+ 5G";
+-- 
+2.56.1
+

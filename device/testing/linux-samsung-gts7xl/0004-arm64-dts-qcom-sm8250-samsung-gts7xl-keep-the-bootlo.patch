@@ -1,8 +1,8 @@
-From 5954f55b74e4c1c0b5648861aa72a03174da1a55 Mon Sep 17 00:00:00 2001
+From fa0ad62deff97f50dc0ad67be1db5ec282af8b02 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 10:04:10 +0700
-Subject: [PATCH] arm64: dts: qcom: sm8250-samsung-gts7xl: keep the bootloader
- display powered
+Subject: [PATCH 04/62] arm64: dts: qcom: sm8250-samsung-gts7xl: keep the
+ bootloader display powered
 
 On the first boot the panel showed garbage, faded to white, then black.
 The DSI host the bootloader left running lost its power from three sides:
@@ -60,5 +60,5 @@ index 79122cc97..1549255a3 100644
  	};
  
 -- 
-2.56.0
+2.56.1
 

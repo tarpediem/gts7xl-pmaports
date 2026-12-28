@@ -1,8 +1,8 @@
 # Maintainer: tarpediem <tarpediem@gmail.com>
 # Kernel config based on: linux-postmarketos-qcom-sm8250 (refreshed with olddefconfig)
 pkgname=linux-samsung-gts7xl
-pkgver=7.3.4
-pkgrel=34
+pkgver=7.3.11
+pkgrel=37
 pkgdesc="Mainline kernel for Samsung Galaxy Tab S7+ 5G (gts7xl)"
 arch="aarch64"
 _carch="arm64"
@@ -50,50 +50,51 @@ source="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
 	0015-dt-bindings-dma-qcom-gpi-add-qcom-gpi-ee-offset.patch
 	0016-dmaengine-qcom-gpi-let-the-DT-override-the-EE-offset.patch
 	0017-arm64-dts-qcom-sm8250-samsung-gts7xl-GPI-DMA-for-the.patch
-	0018-arm64-kexec-no-kCFI-check-on-the-jump-to-the-relocat.patch
-	0019-arm64-dts-qcom-sm8250-samsung-gts7xl-QCA6390-Wi-Fi-a.patch
-	0020-dmaengine-qcom-gpi-reclaim-GPIIs-left-allocated-tear.patch
-	0021-power-supply-max17042-match-maxim-max77705-battery-o.patch
-	0022-power-supply-max77705-optional-battery-temperature-s.patch
-	0023-arm64-dts-qcom-sm8250-samsung-gts7xl-MAX77705-charge.patch
-	0024-mfd-max77705-accept-the-MD15-die-at-revision-2.patch
-	0025-power-supply-max77705-safety-monitor-review-fixes.patch
-	0026-arm64-dts-qcom-sm8250-samsung-gts7xl-charge-from-2-C.patch
-	0027-power-supply-max77705-stop-charging-at-a-capacity-th.patch
-	0028-power-supply-max77705-input-limit-per-cable-type-BC1.patch
-	0029-arm64-dts-qcom-sm8250-samsung-gts7xl-1.8-A-input-on-.patch
-	0030-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Adre.patch
-	0031-ASoC-qcom-sm8250-primary-TDM-with-several-codecs.patch
-	0032-arm64-dts-qcom-sm8250-samsung-gts7xl-speakers-4x-CS3.patch
-	0033-arm64-dts-qcom-sm8250-samsung-gts7xl-sensor-DSP-and-.patch
-	0034-arm64-dts-qcom-sm8250-samsung-gts7xl-rear-camera-tes.patch
-	0035-Input-wacom_w90xx-Wacom-W9021-EMR-digitizer-Samsung-.patch
-	0036-arm64-dts-qcom-sm8250-samsung-gts7xl-S-Pen-digitizer.patch
-	0037-media-i2c-s5k3m5-probe-with-a-19.2-MHz-MCLK-stream-o.patch
-	0038-arm64-dts-qcom-sm8250-samsung-gts7xl-rearcam-stock-1.patch
-	0039-Input-wacom_w90xx-gts7xl-DT-axis-ranges-from-the-chi.patch
-	0040-Input-wacom_w90xx-reset-the-chip-at-probe-leave-surv.patch
-	0041-arm64-dts-qcom-sm8250-samsung-gts7xl-no-remote-heap-.patch
-	0042-power-supply-max77705-charge-current-per-cable-type.patch
-	0043-arm64-dts-qcom-sm8250-samsung-gts7xl-1.5-A-charge-cu.patch
-	0044-power-supply-max77705-input-limit-from-the-Type-C-cu.patch
-	0045-arm64-dts-qcom-sm8250-samsung-gts7xl-Type-C-input-li.patch
-	0046-power-supply-max77705-USB-data-role-and-VBUS-output-.patch
-	0047-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-dual-role.patch
-	0048-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Venu.patch
-	0049-media-venus-align-the-decoder-bin-buffers-per-VPP-pi.patch
-	0050-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
-	0051-arm64-dts-qcom-sm8250-samsung-gts7xl-digital-microph.patch
-	0052-arm64-dts-qcom-sm8250-samsung-gts7xl-DMIC2-3-pins-fo.patch
-	0053-power-supply-max77705-detect-OTG-adapters-through-th.patch
-	0054-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-source-ca.patch
-	0055-arm64-dts-qcom-sm8250-samsung-gts7xl-DisplayPort-out.patch
-	0056-usb-typec-mux-add-Parade-PS5169-redriver-driver.patch
-	0057-power-supply-max77705-DisplayPort-Alt-Mode-through-t.patch
-	0058-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-video-out.patch
-	0059-power-supply-max77705-gts7xl-2.1-A-charge-current-on.patch
-	0060-power-supply-max77705-host-role-behind-a-powered-PD-.patch
-	0061-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
+	0018-arm64-dts-qcom-sm8250-samsung-gts7xl-QCA6390-Wi-Fi-a.patch
+	0019-dmaengine-qcom-gpi-reclaim-GPIIs-left-allocated-tear.patch
+	0020-power-supply-max17042-match-maxim-max77705-battery-o.patch
+	0021-power-supply-max77705-optional-battery-temperature-s.patch
+	0022-arm64-dts-qcom-sm8250-samsung-gts7xl-MAX77705-charge.patch
+	0023-mfd-max77705-accept-the-MD15-die-at-revision-2.patch
+	0024-power-supply-max77705-safety-monitor-review-fixes.patch
+	0025-arm64-dts-qcom-sm8250-samsung-gts7xl-charge-from-2-C.patch
+	0026-power-supply-max77705-stop-charging-at-a-capacity-th.patch
+	0027-power-supply-max77705-input-limit-per-cable-type-BC1.patch
+	0028-arm64-dts-qcom-sm8250-samsung-gts7xl-1.8-A-input-on-.patch
+	0029-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Adre.patch
+	0030-ASoC-qcom-sm8250-primary-TDM-with-several-codecs.patch
+	0031-arm64-dts-qcom-sm8250-samsung-gts7xl-speakers-4x-CS3.patch
+	0032-arm64-dts-qcom-sm8250-samsung-gts7xl-sensor-DSP-and-.patch
+	0033-arm64-dts-qcom-sm8250-samsung-gts7xl-rear-camera-tes.patch
+	0034-Input-wacom_w90xx-Wacom-W9021-EMR-digitizer-Samsung-.patch
+	0035-arm64-dts-qcom-sm8250-samsung-gts7xl-S-Pen-digitizer.patch
+	0036-media-i2c-s5k3m5-probe-with-a-19.2-MHz-MCLK-stream-o.patch
+	0037-arm64-dts-qcom-sm8250-samsung-gts7xl-rearcam-stock-1.patch
+	0038-Input-wacom_w90xx-gts7xl-DT-axis-ranges-from-the-chi.patch
+	0039-Input-wacom_w90xx-reset-the-chip-at-probe-leave-surv.patch
+	0040-arm64-dts-qcom-sm8250-samsung-gts7xl-no-remote-heap-.patch
+	0041-power-supply-max77705-charge-current-per-cable-type.patch
+	0042-arm64-dts-qcom-sm8250-samsung-gts7xl-1.5-A-charge-cu.patch
+	0043-power-supply-max77705-input-limit-from-the-Type-C-cu.patch
+	0044-arm64-dts-qcom-sm8250-samsung-gts7xl-Type-C-input-li.patch
+	0045-power-supply-max77705-USB-data-role-and-VBUS-output-.patch
+	0046-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-dual-role.patch
+	0047-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Venu.patch
+	0048-media-venus-align-the-decoder-bin-buffers-per-VPP-pi.patch
+	0049-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
+	0050-arm64-dts-qcom-sm8250-samsung-gts7xl-digital-microph.patch
+	0051-arm64-dts-qcom-sm8250-samsung-gts7xl-DMIC2-3-pins-fo.patch
+	0052-power-supply-max77705-detect-OTG-adapters-through-th.patch
+	0053-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-source-ca.patch
+	0054-arm64-dts-qcom-sm8250-samsung-gts7xl-DisplayPort-out.patch
+	0055-usb-typec-mux-add-Parade-PS5169-redriver-driver.patch
+	0056-power-supply-max77705-DisplayPort-Alt-Mode-through-t.patch
+	0057-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-video-out.patch
+	0058-power-supply-max77705-gts7xl-2.1-A-charge-current-on.patch
+	0059-power-supply-max77705-host-role-behind-a-powered-PD-.patch
+	0060-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
+	0061-arm64-dts-qcom-sm8250-samsung-gts7xl-drop-the-unused.patch
+	0062-drm-panel-s6tuum3-display-on-after-the-first-frame.patch
 	"
 builddir="$srcdir/linux-$pkgver"
 
@@ -134,68 +135,70 @@ package() {
 	install -D "$builddir"/include/config/kernel.release \
 		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
 }
+
 sha512sums="
-db5508c3cf8b613b4680022eb785c036bcf8a5c952f8d0b2f3c2c7dc16779cf8bd954e0bca0b0b52451bac61430a687ae73205574f002f3b60de886640ebb9b0  linux-7.3.4.tar.xz
-42b551e95342c78b0fdc61ce3ff12c874ddaadbc9820d63b04fb781c17dd4cbb4d98ebea6957812a68d9a6c19dbc796e37715bc9402f20c1e53f9f823812c7cb  config-samsung-gts7xl.aarch64
-7a204395b5be27b4af1828cd46ab6753288b0157bb01cdc46a6d3953ba23ea0b5300ab1bec7fac5730abb989dcd1eb6f53c411631cdbde136eafe81a4492ace0  0001-arm64-dts-qcom-sm8250-add-Samsung-Galaxy-Tab-S7-5G-s.patch
-e9e85e11505b5c2d0a3433d40c98005cf1aa6bb95569ade6dbef41f6537faf0724c79f1acc1d53c2281290fcba6573d7283ad745c59e8921c2221b63cca0dddf  0002-arm64-dts-qcom-sm8250-samsung-gts7xl-memory-map-psto.patch
-cd923fabbb4fec9421cae5a7fd9b9c4e1f09099f42e622e5be437f30c422fa932f5091b84ce8bf665e1fa297f40b28b542fdf9ffbac47b103ffc9fb67456c682  0003-Input-pm8941-pwrkey-select-the-warm-PS_HOLD-reset-at.patch
-181e155e35668fdb8014557e3c47978712d5b8ff4847459c8dc4f040d0c04bf143ed7f81a15f53ca92537d88c48b453a4c63cb6ad09242e27bff0c920d1256b0  0004-arm64-dts-qcom-sm8250-samsung-gts7xl-keep-the-bootlo.patch
-325f2eea7404a77465e6ecb32adb1d5729287fdd3029ad2b2434a1e7317d6f787cf840d36ebeffbd05270e6f1e2af2813f765f4a270cb10299fc7c578da34aa9  0005-drm-panel-add-Samsung-S6TUUM3-AMSA24VU01-panel-drive.patch
-02c2e9c95c5e3681f920ce2ce6befd2271b428aab67d1d9a3b57d06c269d0e001404adc40deeb83c745c086cd109fd21c66bc10550384d98da0b1f664854c3bb  0006-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-disp.patch
-8b2cdd3833970efba5d917b1d645765127688974939320288d756d87cdbd390b66e3306dd74ece4a8c8280739ada2b34f7aafe82aaa6fe567705d2520b8348c1  0007-drm-panel-s6tuum3-always-reset-on-first-enable-never.patch
-74390aee7d224d8905acae8df6055fc369518a6f14baacbad2d3788688d01b116d640693a7dbb84a31cd1e9b27140bae4cec94b98966ff6b706705f0b17ff055  0008-arm64-dts-qcom-sm8250-samsung-gts7xl-100-ms-minimum-.patch
-449d8ce9bfcf583a3e5b6423fc102cf0ee9be34f83e67355b2ec417d9464d95d340449db0ecb8301bee1782dbfd7de06e9c63aa9df3957ad28424794cbf8059b  0009-dt-bindings-input-touchscreen-add-ST-FTS1BA90A.patch
-8939b0eed6acbe4c7cdeef685f021dd9c6f4cb0409a249a332a518b2b58aa6bb3a0f8fc47526763c08317738e4b2cb9d01062fdc92eaf36f1d820ed5986ff7da  0010-Input-add-ST-FTS1BA90A-touchscreen-driver.patch
-336d7c49bd48f7d60d2fe1a5fd5e9ba1f448b1325bce679cf94a65b9eb0d681c12508618c30786fc4e3fb79d93f74421a01656f51d15e8ecdca77d9b9049b751  0011-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-touc.patch
-139966478c61c4eef882e0412f175091d96ba7b2c4479a3ba28db585e3b78a112db4125e708a3f759d65c2752468295d9e3fd1133bc0953f31af149b3d41ce3b  0012-Input-stmfts1b-probe-asynchronously-bound-the-polls.patch
-1249c1d5bbdfc83001b9405ac7994571be8066796eecf48ca3e85d90850b476be5f3ba8ca5053be361f368f329370e8c3fa18517460942d93ae726c39f571149  0013-arm64-dts-qcom-sm8250-samsung-gts7xl-touch-bus-witho.patch
-6aa5d889c10784d5cdf2d6e3fc8a7e276c0e8d7b7a9fdf14af6579add721ad3c937211a7dcc69f17d04e61797c202a5ef1b625331e7c8351cb4aaf414401ad11  0014-arm64-dts-qcom-sm8250-samsung-gts7xl-L13A-on-the-PLD.patch
-f77d3288f0d714558be0d2a9f2387376b9605b6d3c1e2fd6f92bf6b58870925bfdb8ad8ec27915d73357ec50a1acba42b2f578d178eaa5ceb2056ac013275ea8  0015-dt-bindings-dma-qcom-gpi-add-qcom-gpi-ee-offset.patch
-584791237e503e8b1784aa8da2deac0b88822e1eb124ba614df4d319ff2b966d654464ce544bb4b7753fd6429f1b11114ae384b13843612c0564654d7e6f6689  0016-dmaengine-qcom-gpi-let-the-DT-override-the-EE-offset.patch
-c75a6c8f1b90cecb1f728dd3e4b8030d3842d768652f59df0d314c5938fea9339e93f03962c9dfd0b18cd46011578349d19c61c1f9449b7d6903e29ec230533c  0017-arm64-dts-qcom-sm8250-samsung-gts7xl-GPI-DMA-for-the.patch
-087ee78929e306d9719e525d1603f3a8d89866fb3d8962bf9fe611d7961ab1df14df657cd0a2cf618f779944b36c323ff1eaab9e9de08460d8e4de4935b8b1ab  0018-arm64-kexec-no-kCFI-check-on-the-jump-to-the-relocat.patch
-1c240312d530e9a16595bd1dee3b44ac40a2a5c0bb3ba3db878d546c2a650ca4d2ae0bc916763e3c9ea45023e6c9b3fb87bf24ee6e502947aeb842b782fa21f4  0019-arm64-dts-qcom-sm8250-samsung-gts7xl-QCA6390-Wi-Fi-a.patch
-2b4712dcd0b87f62ceda860caed5e0c85abf39e478b1eb6dd35de351db6d866f05bc5b7b96e0487cf19381afdfde5e8cb1c93963306bd9763393477ff42004da  0020-dmaengine-qcom-gpi-reclaim-GPIIs-left-allocated-tear.patch
-4c87b4574b7e37b02d936ac4d0b28ea1d9c305b8cc516e42b4b605f5b0bffbe607241a5d56c25825b32c0efe6c3bd6d3e7732ee03a6e38a8ba9d977e04e4353a  0021-power-supply-max17042-match-maxim-max77705-battery-o.patch
-a58de07ba9f2b868c1dbef7e38690521c5c0e2c1e41a2e9e6bafd6d8eeebd541bd50cffee14b167dd3fd3662aeb3216bf4e2546612f5e85d37a155f943ce3763  0022-power-supply-max77705-optional-battery-temperature-s.patch
-c286cf1ee01f4f77f4db7c5d9609ea9211df3b5f95dfec3f706864492765afd354f206c10c842b6fd27e07bdafd0b6061af8184c4fef7ecb2d1109472cfe2269  0023-arm64-dts-qcom-sm8250-samsung-gts7xl-MAX77705-charge.patch
-3115b64e85d93cd67a11b5ad32d184ffa35e5728ee007a1e9b14342b81574f11b10de5b8b5113f0d6c1e53f67180d27145e3aabedbcf7252bf484fe6d80fbe23  0024-mfd-max77705-accept-the-MD15-die-at-revision-2.patch
-c96ee8d111e75d319bf8ef1975d9c6bc9d8eaa5b1c89e17ea60494a7f8b6deff81eac85c54c53f860157698d4d3ccfd29aece61709a1a837ae79297aa42e1372  0025-power-supply-max77705-safety-monitor-review-fixes.patch
-4ef5d1a8fc8b421d8b6d0b3a568dcd96b8cac1ed625c6fc01b1263be52099375ac4b4adc21e62696538de5ee16950c4bfa47d50d21aeff60009f617e150930a5  0026-arm64-dts-qcom-sm8250-samsung-gts7xl-charge-from-2-C.patch
-f974159e7be355bb357bcb380a11c308fc4232c715e69c98ee72ce6626efc7be62debe509ee5fc91487e353988274fde734562d2ee6efdf908d613919eecb2bb  0027-power-supply-max77705-stop-charging-at-a-capacity-th.patch
-6ddb1eafb447c7267d2b0c7802a677b86fa9673e61a189e102ba7cc8771136427b0e5a8643c0081541cb680d70541c5fc7fd448223ef85af39240ea4555345ca  0028-power-supply-max77705-input-limit-per-cable-type-BC1.patch
-fb0c9b2f33f796163cac65e8e53921a484fb49031ba0f2b41c714d1a459c6193ccd952aa8e308429a08e58c53f762fed21d057c171b6c27355e64b95d61c08b5  0029-arm64-dts-qcom-sm8250-samsung-gts7xl-1.8-A-input-on-.patch
-049c11617968418829123a7657045325fcebf1041a7ede1e8fc4e26175be30fba8be86fd16c6ba9904593fc5180736472389af4f9ad34b04cf43d37972e0358b  0030-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Adre.patch
-36664388d7836b25b1edf355be5d63ba7f13754ab48d0c7b2e925e075743898a30d31b2638ca9ef4fe156d0d4e7b44dcf313c018c5639226765ae8504f2ceab2  0031-ASoC-qcom-sm8250-primary-TDM-with-several-codecs.patch
-44ff7d7b59c3f0676bcf61c6c6d59deb3d3efc4120f99ced39102289c9af74312cfc864e351fdff8da1a9a34dffbdba220306487d94eae1130aac26a5f34a1ca  0032-arm64-dts-qcom-sm8250-samsung-gts7xl-speakers-4x-CS3.patch
-a185276dfd60ebc5be374b9e3fe3057be2298e92a184c0a007b5b4ad621a253e598eb4316b2c09020a8040bdc8a69d89947901852c30f2f4dcd9215e73da5dd6  0033-arm64-dts-qcom-sm8250-samsung-gts7xl-sensor-DSP-and-.patch
-298408a45709f6e2f14eb5647664c15e7a56a15e26c0ac71200efb3d060a34c7d4b45ffb16ec6063ec008f0a57897b4ac86bb07ca961a5d10905994875d61030  0034-arm64-dts-qcom-sm8250-samsung-gts7xl-rear-camera-tes.patch
-a8857fe5fc086fca5e6abc52d31e736755133dbd50a25a03a7b2b6d444bde380a4ba816b1fafcfad3e2a2b8100d2db4a2538cf9f7ed574875599b4dc91ffdf35  0035-Input-wacom_w90xx-Wacom-W9021-EMR-digitizer-Samsung-.patch
-1bbe43f275b3d5228a4343b29d27a9eb5b5397cb604c3576cbbf45b1bb4180b515e9e8c3e14d683d203d322090dd4b8af0cc145d19110f915c9ae2064702e8bc  0036-arm64-dts-qcom-sm8250-samsung-gts7xl-S-Pen-digitizer.patch
-1546fd5acf71c7d79aea225b53d51528878fa52670207414ab656e14293fca7e9e178bf59436f30e2d137e06fae9a72fdb45d2cd9eaa922f6d38e835c263e236  0037-media-i2c-s5k3m5-probe-with-a-19.2-MHz-MCLK-stream-o.patch
-8f20a2a44ada6a4171bff9068dc1cf477b22c05a071856f245f55e51f47778a427af2de92452be95c0211c71f1107d452a265a33aa4ff9dc7945d73358ae56aa  0038-arm64-dts-qcom-sm8250-samsung-gts7xl-rearcam-stock-1.patch
-f5a35b0e2a42d5ebecab8c9e9a31f92158602fbad18aece8eefa13131d0f98ddd2436350c30612b7e40b347cb675dba230896266285f2529c75033a8e76e66d9  0039-Input-wacom_w90xx-gts7xl-DT-axis-ranges-from-the-chi.patch
-27c93c253c8a598cb7f4fdd9b3b8369e7b0eddfd66e2a358cea249db812d496efd37fa6f9cc660890720fc97068869d00ea4756d672cd89580db2cd0e863506f  0040-Input-wacom_w90xx-reset-the-chip-at-probe-leave-surv.patch
-0c34b47dbf10aa73e71a2d8e822443f2a393a88bd4a39ef5cec2b30917e4e71007cd51beb52fd5815b2a803e70e1d13cd3594a205ac28b6626a333d114c143df  0041-arm64-dts-qcom-sm8250-samsung-gts7xl-no-remote-heap-.patch
-979796c6dd6a5350808087f07f5454c1ffecc1e98af324746d40a1482668f3cea0e61f28aa99e58f5614106d8ea57b23782c0964b37d730f904dd8938dbde846  0042-power-supply-max77705-charge-current-per-cable-type.patch
-d85e16f7dbc4ca09f7ba5b5cc56e1b5ef45d1c3b728bd21e0896330351c2bd92a6a102cb09339b6fce82153570f135927cd91c3880d355b0c917fe58d29a47b0  0043-arm64-dts-qcom-sm8250-samsung-gts7xl-1.5-A-charge-cu.patch
-9b20842ee9578439525a4f08e41140b2a266c594ed12899872663c1ce39dff3f87fb57ec599c62a85780d12ab15ab068e53a84caa3cbe7c69370e2ca78174699  0044-power-supply-max77705-input-limit-from-the-Type-C-cu.patch
-b6f6c46152167e2bca21fd182629afe6dc05d4ecb80ef0f79d7f86852128f281345ba42a52b9df8fea264bbb211f51f99dcc7232a6fe885d3dba1af88b19734d  0045-arm64-dts-qcom-sm8250-samsung-gts7xl-Type-C-input-li.patch
-a2e657443c49ba480086469ea2c86cf4a129fad6d7294a97436748c0ea4fe2a7601d955c05bdb5741038e1076d6495101c46e9f19f3baffdfeda56dae02df00f  0046-power-supply-max77705-USB-data-role-and-VBUS-output-.patch
-20edeba8348dfece32384a407aac2cb02224d33e5919d4598153d58ea113a2954b0a961af56e392c6b30264f50b71f782734e09b9ee52a10fa61363f64c90317  0047-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-dual-role.patch
-1a57f323385b4da220c3ce843a07499ca77e56c1e62ebb840f60f580e39f2c0f4cf0f40fe634d7cbf72d633d10eda67ff7993a871cb8590808070f3c2ccd448f  0048-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Venu.patch
-92a02756e48a99e19ae6b9cf28a6d562b42cdcba3e2bf5300648f725a9a4fa38df21ef07aa298278c386f0edd16726cae7a0ff637bee35b136bfab2fdb9cb43f  0049-media-venus-align-the-decoder-bin-buffers-per-VPP-pi.patch
-c9e5efee532b4d12c6523e8b084dbe40a416af0c2f42e938e7ae5c53b6b12a81c8aeb70b3cae0f979d47dfca98870fb93d48487d0969e8941a79f04fdfeae716  0050-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
-3f83be5c260e1a57e06034a5277ee9f3f1d825d6664c3147fdc085394c61b4c8e7fdff4aca960c99e68085a9df831a2e4442dc314d22184416ee295737f36400  0051-arm64-dts-qcom-sm8250-samsung-gts7xl-digital-microph.patch
-bb1a34417912dca13c7a605c98b38349cd7e3188de104089f07bc362f2d21798122fe04d5cc132482e2b02c69c97002a2164ac6af9d1c44a2ded3dbd862dfc7e  0052-arm64-dts-qcom-sm8250-samsung-gts7xl-DMIC2-3-pins-fo.patch
-da46541a909a2f42cb548bde0b04fc97c66e4870e489ff4f519fdfea7711f7eb2e55deb8e9a8d53920308fd59ecc8153ec367c099f0e66cf2a7dbb80313f6509  0053-power-supply-max77705-detect-OTG-adapters-through-th.patch
-d21a46b2f8fc6c67a9fcedc502251463a76e67899d692beceb4d64dd8633a34d93103e35185bdf797daeca663cc60948cde1e3877118237dbabd90ed64effb1a  0054-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-source-ca.patch
-d19e99a167bf83cb6f194500f754f5b1a7d8ab7b33731bf45887025b45eeb81abf69a48ee28d9a2bbc0e4cdd31469b74a9778d99bdef8997db8ef4657369381e  0055-arm64-dts-qcom-sm8250-samsung-gts7xl-DisplayPort-out.patch
-3f8b2b935abc6e9b17470fbe86ff77f8edf21c210e941312d21b345c151019730cc9f2f3d1b507701e959b4c0c66aaf811780337b5ef53c8918f734a2733cfbf  0056-usb-typec-mux-add-Parade-PS5169-redriver-driver.patch
-0e36e9a81e2c7eba273bd58e8d4bfbbacfec8978b8e08165765b95d242a12dd1d20a04b90b9b97b668116bdbf25ea7f0137bb5c6098f4956aa8f7741b0a7dd7d  0057-power-supply-max77705-DisplayPort-Alt-Mode-through-t.patch
-3bd73854f4de442eaa2c1219ba17ebe7adbf74b97d7d031ac51e8fa3d437d8c7a3bc082d7aec983d37a69857c34be8f4506d06bb236c53287a63a8aaf62cd0d5  0058-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-video-out.patch
-08d5647b12d099bdc738f10c7cd9089e8d8e659d328d41df5b24d7f284598c976f023b6a58f860f9fadd714def3438dbce73b35dd4f2a18bee2933bf4c8086fd  0059-power-supply-max77705-gts7xl-2.1-A-charge-current-on.patch
-745bc3aed9794c9e91a7c0ff5fef6ad4492fc592862b757c364b62f9ce899fe8f116975e1b5bef8089d451eff6ccab5d1900094c248e3244fc5f970b81a32d6f  0060-power-supply-max77705-host-role-behind-a-powered-PD-.patch
-7a66a17dad0e096d763ea48e7cae64492ea4deb8f4f0f111ecea07dce86f320d2a784e5ef81adb721a31af03398cb0b85b950464afaf92855afaf64d1d3d9605  0061-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
+81399888aa696b1010dbd496b0cf661354e56a70798529b4c7e83da28970c4f01703880fef7ae3d41d14154c2a9aded5bb2efaa6be0064b7a330a90ddcd6efd4  linux-7.3.11.tar.xz
+a83112a6303cb492e63a204d8cb2327d3bf7618eb742bbe7b8cb0165877e92b5c7b42ce7060aa9626b749df6b9797f8d2ab5534eaea4bf777b5f5425e1029542  config-samsung-gts7xl.aarch64
+b215e9d54beb2786539a2ad67e4995d64bddc7e9367ce94581a0607e2d1b513775884d52db4f93f780dc6e2f59d1f66112a78da9096d6774863e39fedf708850  0001-arm64-dts-qcom-sm8250-add-Samsung-Galaxy-Tab-S7-5G-s.patch
+929c82387a798c78ba9771eca8f89e17a31de2e8f141bfffd9a261bb96d106509044af96b94cc58f95c6bf2f2ddd74cf475d8e5f0e56681680ab5d4ea5a1f4bf  0002-arm64-dts-qcom-sm8250-samsung-gts7xl-memory-map-psto.patch
+77aa0960ac8b9e53daa826f2b5c269533f369f0afa8518b228616556dd336a66df06538dd114e7a09f5531649a62392c8876dc67aa698215d2b0d4a787bbccd3  0003-Input-pm8941-pwrkey-select-the-warm-PS_HOLD-reset-at.patch
+83f35b2411b5fda89a5b8aeafdba7d35b050d6bf44024516aed9eadc316eb5f47aa90d2f71a319608a867dc0ef71c49035aa84d129d1b2ba8f399341dfb001a7  0004-arm64-dts-qcom-sm8250-samsung-gts7xl-keep-the-bootlo.patch
+70338dbaeffbc012b304bf4734f219879d6b38bb636767c2b83c29cda5cbfaa7f451b1e96b7afafdde72919cf3e4f3382ab889432256298a8ac72f885f44b02e  0005-drm-panel-add-Samsung-S6TUUM3-AMSA24VU01-panel-drive.patch
+68029c9456ff52bc765695c63b436be79cc7c2e2e09745bf51f9c48cfa3c22213bddee953e84a48c546a22792600b97f518b1d97b578484478e5b537cb4ca648  0006-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-disp.patch
+0a0df3d77fc5fd2f6e3d4e4af10307f6042a3a2f0d00acde554a0e8b51e66dccf809e0188669075f260f012fb1e59bf5d385e2f533b7db9dd240012ed68361e3  0007-drm-panel-s6tuum3-always-reset-on-first-enable-never.patch
+ec267f73f09ae39e414cd0865ba1b5f7534ce4318cd96713e62e00d3d3be54d3cbf88e5dfda7b08d1e782a5405667a4e893be52909a6ea81690f28e5aad9db98  0008-arm64-dts-qcom-sm8250-samsung-gts7xl-100-ms-minimum-.patch
+9898461943001bfc4fa60fb6938daf31ded07b371e8de3142ac4a6ceaf2a318bd0357304a7020ed146603c9ce1bd189ea3d2c570f52366b96ae21147e02dd3bf  0009-dt-bindings-input-touchscreen-add-ST-FTS1BA90A.patch
+ce4e92039734c5bc575ce6122424967a069ff232a5a314c15be390437c23c17ea6fa4c151c4a673b385615b4af3bb2b522f9cde457ff3c171f5aff83a7cccf69  0010-Input-add-ST-FTS1BA90A-touchscreen-driver.patch
+42aea834c6793c452a3f3e794f4b6c3eea3db6f2a0a2dd02eb982a517fbd7cf745f45c7594200b826837f478e47b37a50f86879aaa11df5bdda81a9976371f59  0011-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-touc.patch
+1fea45d2095d217af88706928fff77b2ad3e687822b0c6f125278cae3fa91bae6b423009b4daee6f0c649e4c48796257c606f4eaf68395aee209dd8ec78bed16  0012-Input-stmfts1b-probe-asynchronously-bound-the-polls.patch
+d97cb38af6abb0ab79e36cf0fb5fe2ff8f020dc4aa6c872dba1db98ece2f3f16ce30c9939f598d097cffecb50b6f4ef66caf2cd58ef0be3ba576dff90775f3ed  0013-arm64-dts-qcom-sm8250-samsung-gts7xl-touch-bus-witho.patch
+a994b75db91cb508ccac73f34324f70171d8b138d9245b1cc7a86a8ef04fe3104295e250b0a00496d7b8101a4ed51f6ba7c5b0a4ae52317c2eeae14e8404dd9b  0014-arm64-dts-qcom-sm8250-samsung-gts7xl-L13A-on-the-PLD.patch
+b5610a3290e8dc7b9897d650b15848703410d9a4f6ca9a7ed97ff70ab7d292cd4e8d0cf7817f76b675174b8020e2e3cb2caa64ed09289b2c350754893f9ee144  0015-dt-bindings-dma-qcom-gpi-add-qcom-gpi-ee-offset.patch
+734df968323dc4af728decdca073c308a4c16e4495955bf1fa7fe825f406799a3f311657d85244095404d88e7f6f42007515a3acfabb6469f2e5d484440165a4  0016-dmaengine-qcom-gpi-let-the-DT-override-the-EE-offset.patch
+2fe87a83a32617da5a62ae3ee1588895c00bc6dc92a48b3d1ea6c45b5315a9bd7ce04dde167c4306e0123e0cf2786766771c078b82b5d280d581926a4f8ce565  0017-arm64-dts-qcom-sm8250-samsung-gts7xl-GPI-DMA-for-the.patch
+772d5b9cf74b688ba5e939d9e5cdf1ef6903393835100a5946ab6c3250ad0f453607f184d6871029129a0ad8273c483890e547314ce0b469e203a3b83eb78278  0018-arm64-dts-qcom-sm8250-samsung-gts7xl-QCA6390-Wi-Fi-a.patch
+dc42978205831fe87f4020f322e588488743ade356d151a5a09580f4cc595a8e6189e26dc324dd09fb120765abb75135447e92412546bb1104edc576e551e7b4  0019-dmaengine-qcom-gpi-reclaim-GPIIs-left-allocated-tear.patch
+324383239cdaf971fd170f4c2e4f6c4858e7c79aa137d3a914a0141a19135e8201caaef0fa8894d8920e4a1ef15e9f7cb616d39f821f8ecb2aca8c3360cfd7a2  0020-power-supply-max17042-match-maxim-max77705-battery-o.patch
+75c8a36093a2a2b8e99fdb4d115bcfeaaa113869bf46b213be8693ab7566f20928a7f43b4d435bfc3f77a38896a667acee4c8cea41944b3f3d3698668c7a7079  0021-power-supply-max77705-optional-battery-temperature-s.patch
+dc53122d755409409a0f7cf85c901a5421579e8b8e225e02b81e88601ae1e27f44a18fc5cacf0d1376873a5ebf1b2ed92c251661f83fa9a09d0bbab2447950ce  0022-arm64-dts-qcom-sm8250-samsung-gts7xl-MAX77705-charge.patch
+074fd0e029ba23d8d589c1ce61705e2b4d6cf4b5d523d5994a074251e5559cc63cea9568cefbba77c26436416ec58e8dfc06e275e48d9ca77edaa141c360b01b  0023-mfd-max77705-accept-the-MD15-die-at-revision-2.patch
+bb80e5f1a679e80e1fbf239bf985f5b3ad41b9a1be71e736633221cc24acd89f3c9c13c54297a5f5d9099e4f368a996cd447276e6b8297b744802187a52e6c30  0024-power-supply-max77705-safety-monitor-review-fixes.patch
+0aa6a356f941148cca5ed91490f83006d06ca4fe1d7fb469571fa940bfad4e5d6c83d0be5fbc969f8e18cb574ae0de3d195fb3561568dcdb435e00d3c42dc172  0025-arm64-dts-qcom-sm8250-samsung-gts7xl-charge-from-2-C.patch
+10de06d9757d0cc179ee256ab87b68b4ab5b896ce37d4ee7828ef58f061551f52af94c12a6f24a0796fabc81559a38bf2307cafada6ebbd7d1f8867e9496aae9  0026-power-supply-max77705-stop-charging-at-a-capacity-th.patch
+f25dcdae3a3e59a72fa1f58f66f5f3abbdb6a84bf32e65f32b5a75c34af549e7394f2a9733cdad91c6cea718c2c70b1e331be36b6dfc7b24855ceac1f9350b33  0027-power-supply-max77705-input-limit-per-cable-type-BC1.patch
+383e636f8f58ae92651186b49f8abd827095efb7dc2933c1f6cd6b4ece1c03ee771a1377e54e0e837ba1adcb726137170c53128a5aa60ec97af6cf0d07ca274b  0028-arm64-dts-qcom-sm8250-samsung-gts7xl-1.8-A-input-on-.patch
+02809890780df120a0bd3d0a38ce49b51315309a53bfacad7cabc1ed1f20ae8edade3af4b1fa10b585019409797f7a28be56825527865e01c9d022f54b7892aa  0029-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Adre.patch
+ff9445090eb078a72f64d869eb00f66794e522cd432f2aab7af6eda92f4b0e450b1b3aafcf078cfa564eda0df5c1b0ffbd83e67715b6f943dd08646113abac59  0030-ASoC-qcom-sm8250-primary-TDM-with-several-codecs.patch
+65b09101077f5d0d6215f5b115f483bbced9eb2d495e78fa841752ec6e0c3c34d007db388799aee73bc25736e4ee88c695b41cc495caeab949e5ece592d17573  0031-arm64-dts-qcom-sm8250-samsung-gts7xl-speakers-4x-CS3.patch
+f62211e513399e657b7f1c6d26849e71bead55a1edf66ea2c355e7cef72313ca8dd9f69a0dcaf068e053db04cbac545262e01985fd6a5588362f2cb34e519a00  0032-arm64-dts-qcom-sm8250-samsung-gts7xl-sensor-DSP-and-.patch
+28c689df790bac7bba5078d7dbcccd350248138b5961944e36ab387256473cee932e43e388b1b58e82ada3dc7c194dddab64f295608a9b1bb2d50db297035123  0033-arm64-dts-qcom-sm8250-samsung-gts7xl-rear-camera-tes.patch
+d16dcfe8349a8f796994579b9ba26b317d1c218bf79c04b85c0e950837b9b4f62241c606ffd38aefd4d4670791c1bb7d2389e3e05ce8c426d67ca4b426a21d88  0034-Input-wacom_w90xx-Wacom-W9021-EMR-digitizer-Samsung-.patch
+f366409bd646046716fb5a45a7a12d71859624c492885146b95e0fd8f11b8caf29cc210cb6fb6c860dd3779d34b31f478ac455372bce8bea5812452e3bb7a414  0035-arm64-dts-qcom-sm8250-samsung-gts7xl-S-Pen-digitizer.patch
+12c31e6648cc0df301692f6bf867529bc639d50eb61cf4729fe094a7c42e3dee896298727d7521d7667bf2df62e738acb93a0a9b380b5c092a6d6b05e295e218  0036-media-i2c-s5k3m5-probe-with-a-19.2-MHz-MCLK-stream-o.patch
+4931412f7e56f87c0f7fecff2f136b9e7f4f206d9ddf4288ca7dbfccc58ef869b0e8450ba41e300b7bda1374adcb863a3768d49f6648acf9e7580fbcbf9ebca4  0037-arm64-dts-qcom-sm8250-samsung-gts7xl-rearcam-stock-1.patch
+0ae0cca923facdba91a61fb7ea8b8f639ec9195ad8a75bc99b067797462abe2e2bc5e6bc090f1198d896deee796ac6113cb433bc25e04bc5e7dd75729181fce8  0038-Input-wacom_w90xx-gts7xl-DT-axis-ranges-from-the-chi.patch
+346a7b2d1496c500e16cbb89f931277e73a775cebe36a673ed57e5a827f57ec7bad38998b2db9cf8acd9fdd7078697cc6d889d479836e91d790fb79e5f53eb37  0039-Input-wacom_w90xx-reset-the-chip-at-probe-leave-surv.patch
+4813e34c8d82510b17233dea7441503063542384da158f22d063615ceb1cac93d19ebcd1fc8f5ce1131717f1803552550ad77475a96540a6ade89e3bc7661ca2  0040-arm64-dts-qcom-sm8250-samsung-gts7xl-no-remote-heap-.patch
+19add9ec343e3414daef5de093918a2d5a6e1205f11b1a4edd677c37b8ee44c92ce2a3c3a5d77775cdd8ec217b03ba1e17c7e904720216c75e08e0e17ee02424  0041-power-supply-max77705-charge-current-per-cable-type.patch
+c1aaafee7b181b09f38c2b7d52a999347e104262de2e738572d4566159f1f711bd4a52a2727df604a9c18376c1c6375d9f7625b8fede605fea698500dd29d049  0042-arm64-dts-qcom-sm8250-samsung-gts7xl-1.5-A-charge-cu.patch
+bd9dfa94378162cb0a5f1aebdcde12fddcbdb0dba00dccc7f27eff028f23a5dd933e47cb85bf078227c5186e479ed5338f9460a14b10212ee53e97ecc4cce891  0043-power-supply-max77705-input-limit-from-the-Type-C-cu.patch
+fc5220fdd978d8fd26050a83861a6c0dad635ae50b0910824c85dcef948496e7e495a73d5eb7362486c9563e13af88cc6ac0c8018ae203de4515fdd48d08c43c  0044-arm64-dts-qcom-sm8250-samsung-gts7xl-Type-C-input-li.patch
+c198d15a24e0b1c91f6820f9e6e3d4d6a95d4742456a0f264e7bcbb6949e33444ec9bdb1cce22038ebc6defca3e66a564e0c7ae3e203aa4775d0a908d69fb560  0045-power-supply-max77705-USB-data-role-and-VBUS-output-.patch
+bc755035a4c7c9cbc7b002877f460dd9702e440a5ce06e970d8f2aed9daae7f8d3af99866b3ad07a4cfe40c9092b4749bdf43ff824271b5d119550dc6320aedd  0046-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-dual-role.patch
+151763cb26236ebf6089860b9a32c29fb4ef049f45381140ee69f916a2aac71adc85a1b527fd3b8883959c74b81b034ea9e3a1cf03e7597c0144bfc0454a7559  0047-arm64-dts-qcom-sm8250-samsung-gts7xl-enable-the-Venu.patch
+a169306c2ae4b11a5f45c5a49c7b54ba3c6bf6e06dc45e89d68abc28bdee97d029e1dab4d541e74ed551b0e876f5dc4b5ba84f96d7475aa31afa49d7097c3898  0048-media-venus-align-the-decoder-bin-buffers-per-VPP-pi.patch
+1aad8786dc57b836efba5dfa5d8a560ef27c5813e0196316c3bf2ea6e32c493fb9746411e8a3a8914554cbb2767695cb87e4da04be6b99b567686231db9c2044  0049-media-i2c-s5k3m5-stream-with-a-19.2-MHz-MCLK.patch
+bec953fc8a648f563177d790c26276993c6a2c8d9f83e8ea0d6673703ed0cf2054c7d67fb60f964c9014fb6708308eba475a2f558982db950839c5ecb4ad91ee  0050-arm64-dts-qcom-sm8250-samsung-gts7xl-digital-microph.patch
+cb52a199402ce823a3f7ef668b02a7ed916408145578bacd8a084056576ac96d2ee52271a8b3339d11d5a425ed8b2dfe0b45f57ace869e0bbd0209cc1021de2f  0051-arm64-dts-qcom-sm8250-samsung-gts7xl-DMIC2-3-pins-fo.patch
+1ab6801ac98b48dd25af1d06e18d1fd12cbfc538314b5d4c4b7606101643149ff3a1d481e7e1a8296153647774288f46778ab94765991d172e449dfcf94c5354  0052-power-supply-max77705-detect-OTG-adapters-through-th.patch
+b718e3f64957882f3b3ce53e74fabd34d027db8f8170e2d943650c691b113a6f53636ba95802de488b2eca304061e19f278969d001c22cda34ec622a2ef21fde  0053-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-source-ca.patch
+20ab8ceeec1036341e99af6bd3de2df7432bcfcc409baba538809f3b037c4c28a02babe2f0d9989281bb35995175fbdf0ffaa8b6eef3cf0fdfca5bba1c8ead9b  0054-arm64-dts-qcom-sm8250-samsung-gts7xl-DisplayPort-out.patch
+8f9075e7bc19e076235effd237881b0ef8690fc5898d840fdab96cc51f62f6d1fc5045a19ec9649109ad33b5da6392ec3c97eca6c2ba8857e3803694fcf85500  0055-usb-typec-mux-add-Parade-PS5169-redriver-driver.patch
+ce414a0d09b557cc468a064a4a9aa32ce08fccb4d0cd23c1bb6ec0dbc9ee43d314935931196e5c16fd819a46854e47fdbb1b3d61743b88400b2e2dd9d088dcaa  0056-power-supply-max77705-DisplayPort-Alt-Mode-through-t.patch
+aa3e0af0c24eac0186d96d52fae1c311460fa61b00e58f66749c8d7a0e0a01643f2bf66606a2d20c40c2c58147f8ab45216ed1aeae33d192e9788a6980211aa2  0057-arm64-dts-qcom-sm8250-samsung-gts7xl-USB-C-video-out.patch
+9c1ba79cad5aa7bc34fa1da61bfab7da92876b6080e14c04dbc67bbe1fa15591cb7dd303e0a2827afad154de2238f140c933d08259d175e05595145d3374dbf2  0058-power-supply-max77705-gts7xl-2.1-A-charge-current-on.patch
+d1789e3d7194e197544dd84343b2554dd7248417e4e76c68f5906f3bc5a64697b6c17b8e80219aeb8fd7c6a7eb51065bd4a7f6e8dc93cf900539be20e535f225  0059-power-supply-max77705-host-role-behind-a-powered-PD-.patch
+369d8931138bf9548fd70e9f908a5dbbc674c38ddbced5e2dae794240b512db3d9775496869ee95c5cdefccc324c86a3311a73ca1835ad9003645955682050ac  0060-power-supply-max77705-DisplayPort-on-a-monitor-that-.patch
+4b460d473d44ff06e678040758b02f74e6ddf9ae26e2971c0eb3a2cda92ec592a97da548870d5bf84647b8a1cb3322f16af4d3a0fab08c71de8c2b89e086dbe0  0061-arm64-dts-qcom-sm8250-samsung-gts7xl-drop-the-unused.patch
+e15bdbfb91648f4e268cc1568260aa83d162f2b48b343ba2a833fdc6db382c25aa5a7ef8fa64cb9fce54ed70364a984bb5e830285be63dfd84cdbad56ceaa956  0062-drm-panel-s6tuum3-display-on-after-the-first-frame.patch
 "

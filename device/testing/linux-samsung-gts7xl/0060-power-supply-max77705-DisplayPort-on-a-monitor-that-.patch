@@ -1,0 +1,228 @@
+From 99d4de5b20ce0c416e4af5cf08226ee6747baa05 Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Sat, 26 Dec 2026 08:37:24 +0700
+Subject: [PATCH 60/62] power: supply: max77705: DisplayPort on a monitor that
+ powers the tablet
+
+The USB-C firmware does not start the discovery by itself when a powered partner made the tablet the host: send Discover Identity, as the stock driver does. An older Status Update no longer takes back the HPD of an Attention, a missed Attention is read again, and HPD is passed on 5 s later (powered_hpd_delay): the panel stays black when the display is turned on at once.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ drivers/power/supply/max77705_dp.c    | 71 ++++++++++++++++++++++++---
+ drivers/power/supply/max77705_dp_sm.h | 34 ++++++++-----
+ 2 files changed, 84 insertions(+), 21 deletions(-)
+
+diff --git a/drivers/power/supply/max77705_dp.c b/drivers/power/supply/max77705_dp.c
+index 155a326b0..379b0e514 100644
+--- a/drivers/power/supply/max77705_dp.c
++++ b/drivers/power/supply/max77705_dp.c
+@@ -21,6 +21,7 @@
+ #include <linux/regmap.h>
+ #include <linux/usb/role.h>
+ #include <linux/workqueue.h>
++#include <linux/moduleparam.h>
+ #include <linux/mutex.h>
+ #include <linux/of.h>
+ #include <linux/power/max77705_charger.h>
+@@ -43,12 +44,25 @@
+ /* a hot plug sent before the display driver listens is lost: let it bind first */
+ #define MAX77705_DP_BOOT_DELAY_MS	15000
+ 
+-/* bytes as the stock driver sends them (Enter Mode; Configure: pin C) */
++/* powered dock or monitor: ask who it is, again if nothing came of it */
++#define MAX77705_DP_IDENT_POLLS		5
++#define MAX77705_DP_IDENT_TRIES		3
++
++/* bytes as the stock driver sends them (Identity; Enter Mode; Configure: pin C) */
++static const u8 max77705_dp_discover_identity[] = { 0x09, 0x01, 0x80, 0x00, 0xff };
+ static const u8 max77705_dp_enter_mode[] = { 0x09, 0x04, 0x81, 0x01, 0xff };
+ static const u8 max77705_dp_configure_c[] = {
+ 	0x0a, 0x11, 0x81, 0x01, 0xff, 0x06, 0x04, 0x00, 0x00,
+ };
+ 
++/*
++ * A monitor that powers the tablet says HPD before its panel can lock: turned on
++ * at once it stays black until the next mode set. Tell the display later.
++ */
++static unsigned int powered_hpd_delay = 5;
++module_param(powered_hpd_delay, uint, 0644);
++MODULE_PARM_DESC(powered_hpd_delay, "Seconds from HPD to display on, powered USB-C partner");
++
+ struct max77705_dp {
+ 	struct max77705_charger_data *chg;
+ 	struct max77705_dp_sm sm;
+@@ -65,9 +79,11 @@ struct max77705_dp {
+ 	struct delayed_work work;
+ 	struct mutex lock;	/* everything above */
+ 	unsigned long not_before;
+-	bool attached;		/* from the charger: we are the source */
++	bool attached;		/* from the charger: we are the source, or the host */
+ 	unsigned int losses;	/* from the charger: detaches seen */
+ 	unsigned int handled;	/* the last value of losses acted on */
++	unsigned int idle_polls; /* attached, and no discovery seen yet */
++	unsigned int hpd_wait;	/* polls left before HPD high is passed on */
+ };
+ 
+ static int max77705_dp_read_reg(struct max77705_dp *dp, u8 reg)
+@@ -162,15 +178,24 @@ static void max77705_dp_apply(void *ctx, bool on)
+ 	}
+ }
+ 
+-static void max77705_dp_hpd(void *ctx, bool high)
++static void max77705_dp_notify(struct max77705_dp *dp, bool high)
+ {
+-	struct max77705_dp *dp = ctx;
+-
+ 	dev_info(dp->chg->dev, "DisplayPort HPD %s\n", high ? "high" : "low");
+ 	drm_aux_hpd_bridge_notify(&dp->bridge->dev, high ? connector_status_connected :
+ 							     connector_status_disconnected);
+ }
+ 
++static void max77705_dp_hpd(void *ctx, bool high)
++{
++	struct max77705_dp *dp = ctx;
++	bool waiting = dp->hpd_wait;
++
++	dp->hpd_wait = high && READ_ONCE(dp->chg->sink_host) ? READ_ONCE(powered_hpd_delay) : 0;
++	/* low before the high was passed on: the display knows nothing of it */
++	if (!dp->hpd_wait && (high || !waiting))
++		max77705_dp_notify(dp, high);
++}
++
+ static const struct max77705_dp_ops max77705_dp_ops = {
+ 	.reply = max77705_dp_reply,
+ 	.enter = max77705_dp_enter,
+@@ -216,7 +241,31 @@ static bool max77705_dp_get_handles(struct max77705_dp *dp)
+ 	return false;
+ }
+ 
+-/* once a second while something that takes our power is attached */
++/*
++ * The firmware runs the discovery by itself when the tablet is the source, but
++ * not when a powered dock or monitor made it the host by DR_Swap (sink, DFP):
++ * the stock driver then sends Discover Identity, and the firmware goes on with
++ * the SVIDs and the modes.
++ */
++static void max77705_dp_identify(struct max77705_dp *dp)
++{
++	unsigned int polls;
++	int ret;
++
++	if (dp->sm.phase != MAX77705_DP_IDLE || !READ_ONCE(dp->chg->sink_host))
++		return;
++	polls = dp->idle_polls++;
++	if (polls % MAX77705_DP_IDENT_POLLS ||
++	    polls >= MAX77705_DP_IDENT_POLLS * MAX77705_DP_IDENT_TRIES)
++		return;
++	ret = max77705_usbc_xfer(dp->chg, MAX77705_DP_OP_SET_VDM_REQ,
++				 max77705_dp_discover_identity,
++				 sizeof(max77705_dp_discover_identity), NULL, 0,
++				 MAX77705_DP_VDM_WAIT_MS);
++	dev_info(dp->chg->dev, "powered USB-C partner, Discover Identity sent (%d)\n", ret);
++}
++
++/* once a second while a USB-C partner we are the host of is attached */
+ static void max77705_dp_work(struct work_struct *work)
+ {
+ 	struct max77705_dp *dp = container_of(to_delayed_work(work), struct max77705_dp, work);
+@@ -231,6 +280,7 @@ static void max77705_dp_work(struct work_struct *work)
+ 	/* a detach, however short: start over */
+ 	if (losses != dp->handled) {
+ 		dp->handled = losses;
++		dp->idle_polls = 0;
+ 		max77705_dp_sm_reset(&dp->sm, &max77705_dp_ops, dp);
+ 	}
+ 
+@@ -251,8 +301,12 @@ static void max77705_dp_work(struct work_struct *work)
+ 
+ 	vdm = max77705_dp_read_reg(dp, MAX77705_DP_REG_VDM_INT);
+ 	pd = max77705_dp_read_reg(dp, MAX77705_DP_REG_PD_INT);
+-	if (vdm >= 0 && pd >= 0)
++	if (vdm >= 0 && pd >= 0) {
++		if (dp->hpd_wait && !--dp->hpd_wait)
++			max77705_dp_notify(dp, true);
+ 		max77705_dp_sm_poll(&dp->sm, vdm, pd, &max77705_dp_ops, dp);
++		max77705_dp_identify(dp);
++	}
+ again:
+ 	if (!dp->broken)
+ 		queue_delayed_work(system_freezable_wq, &dp->work,
+@@ -262,7 +316,8 @@ static void max77705_dp_work(struct work_struct *work)
+ }
+ 
+ /*
+- * From the charger's USB-C poll, every time: are we feeding something? Only
++ * From the charger's USB-C poll, every time: are we feeding something, or the
++ * host of something powered? Only
+  * takes note, so that the poll is never held up.
+  */
+ void max77705_dp_set_attached(struct max77705_charger_data *chg, bool attached)
+diff --git a/drivers/power/supply/max77705_dp_sm.h b/drivers/power/supply/max77705_dp_sm.h
+index b3fef1da5..dd432d87b 100644
+--- a/drivers/power/supply/max77705_dp_sm.h
++++ b/drivers/power/supply/max77705_dp_sm.h
+@@ -30,6 +30,8 @@
+ 
+ #define MAX77705_DP_SVID		0xff01
+ #define MAX77705_DP_TIMEOUT_POLLS	10
++/* lanes on and no HPD for that long: read the last Attention again */
++#define MAX77705_DP_HPD_POLLS		5
+ 
+ /* DisplayPort status VDO */
+ #define MAX77705_DP_STAT_CONNECTION	0x003
+@@ -132,26 +134,27 @@ static inline void max77705_dp_next(struct max77705_dp_sm *sm, enum max77705_dp_
+ 	sm->polls = 0;
+ }
+ 
+-/* take the newest status from an Attention or a Status Update, if one was seen */
++/*
++ * Take the newest status from an Attention or a Status Update, if one was seen.
++ * The Status Update answers our own request after Enter Mode and can be read
++ * after an Attention that is newer: only an Attention takes HPD back.
++ */
+ static inline bool max77705_dp_new_status(struct max77705_dp_sm *sm,
+ 					  const struct max77705_dp_ops *ops, void *ctx)
+ {
+ 	u8 buf[MAX77705_DP_REPLY_LEN];
+-	u32 type;
+-	u8 id;
++	bool attention = sm->pd_seen & MAX77705_DP_PD_ATTENTION;
++	u32 type, hpd;
+ 
+-	if (sm->pd_seen & MAX77705_DP_PD_ATTENTION) {
+-		sm->pd_seen &= ~(MAX77705_DP_PD_ATTENTION | MAX77705_DP_PD_STATUS);
+-		id = MAX77705_DP_ID_ATTENTION;
+-	} else if (sm->pd_seen & MAX77705_DP_PD_STATUS) {
+-		sm->pd_seen &= ~MAX77705_DP_PD_STATUS;
+-		id = MAX77705_DP_ID_STATUS;
+-	} else {
++	if (!(sm->pd_seen & (MAX77705_DP_PD_ATTENTION | MAX77705_DP_PD_STATUS)))
+ 		return false;
+-	}
+-	if (!max77705_dp_get(ops, ctx, id, MAX77705_DP_SVID, buf, &type))
++	/* not readable: the bits stay, for the next poll */
++	if (!max77705_dp_get(ops, ctx, attention ? MAX77705_DP_ID_ATTENTION : MAX77705_DP_ID_STATUS,
++			     MAX77705_DP_SVID, buf, &type))
+ 		return false;
+-	sm->status = max77705_dp_le32(buf + 8);
++	sm->pd_seen &= ~(MAX77705_DP_PD_ATTENTION | MAX77705_DP_PD_STATUS);
++	hpd = attention ? 0 : sm->status & MAX77705_DP_STAT_HPD;
++	sm->status = max77705_dp_le32(buf + 8) | hpd;
+ 	return true;
+ }
+ 
+@@ -220,6 +223,11 @@ static inline void max77705_dp_sm_poll(struct max77705_dp_sm *sm, u8 vdm_int, u8
+ 		 * Changes only: the DisplayPort driver takes a new reference on
+ 		 * every "connected", so an IRQ_HPD pulse is not passed on.
+ 		 */
++		if (sm->hpd)
++			sm->polls = 0;
++		else if (sm->polls <= MAX77705_DP_HPD_POLLS &&
++			 sm->polls++ == MAX77705_DP_HPD_POLLS)
++			sm->pd_seen |= MAX77705_DP_PD_ATTENTION;
+ 		max77705_dp_new_status(sm, ops, ctx);
+ 		high = sm->status & MAX77705_DP_STAT_HPD;
+ 		if (high != sm->hpd) {
+-- 
+2.56.1
+

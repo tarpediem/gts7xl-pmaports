@@ -1,7 +1,7 @@
-From ef2cb3211d39fbd3ddc9591561f933f314399486 Mon Sep 17 00:00:00 2001
+From f353517e352c33695f69093f27b20cf2e3521115 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 11:13:53 +0700
-Subject: [PATCH 11/11] arm64: dts: qcom: sm8250-samsung-gts7xl: enable the
+Subject: [PATCH 11/62] arm64: dts: qcom: sm8250-samsung-gts7xl: enable the
  touchscreen
 
 FTS1BA90A at 0x49 on QUP SE5 (400 kHz), interrupt on GPIO 15, AVDD on
@@ -117,5 +117,5 @@ index 3ef13f791..ee9618f0a 100644
  		pins = "gpio135";
  		function = "gpio";
 -- 
-2.56.0
+2.56.1
 

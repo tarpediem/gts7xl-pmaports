@@ -1,7 +1,7 @@
-From 9deabe7986677489cb7e13b96bbc784832769742 Mon Sep 17 00:00:00 2001
+From a499f074c3461512d70cc349d0d7383ceb066fe7 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 10:34:04 +0700
-Subject: [PATCH 5/6] drm/panel: add Samsung S6TUUM3 AMSA24VU01 panel driver
+Subject: [PATCH 05/62] drm/panel: add Samsung S6TUUM3 AMSA24VU01 panel driver
 
 2800x1752 OLED panel of the Galaxy Tab S7+ (gts7xl): S6TUUM3 DDIC with
 an Anapass TCON, four DSI lanes, command mode, DSC 1.1 with two 1400x12
@@ -21,7 +21,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/Documentation/devicetree/bindings/display/panel/samsung,s6tuum3-amsa24vu01.yaml b/Documentation/devicetree/bindings/display/panel/samsung,s6tuum3-amsa24vu01.yaml
 new file mode 100644
-index 000000000..dc34c867c
+index 000000000..fdde0b77e
 --- /dev/null
 +++ b/Documentation/devicetree/bindings/display/panel/samsung,s6tuum3-amsa24vu01.yaml
 @@ -0,0 +1,74 @@
@@ -100,10 +100,10 @@ index 000000000..dc34c867c
 +
 +...
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index cbdf7b8f7..6537e4df7 100644
+index 67fc67134..02295c0f2 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -1095,6 +1095,18 @@ config DRM_PANEL_SAMSUNG_S6E8FC0
+@@ -1097,6 +1097,18 @@ config DRM_PANEL_SAMSUNG_S6E8FC0
  	    M1906F9 (M1906F9SH or M1906F9SI), 6.09 inch 720x1560, found
  	    in the Xiaomi Mi A3 smartphone (xiaomi-laurel).
  
@@ -136,7 +136,7 @@ index 3b523cf37..d6d51f3e0 100644
  obj-$(CONFIG_DRM_PANEL_SHARP_LQ079L1SX01) += panel-sharp-lq079l1sx01.o
 diff --git a/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c b/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c
 new file mode 100644
-index 000000000..b76a7f1a2
+index 000000000..ced23c7e1
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c
 @@ -0,0 +1,507 @@
@@ -648,5 +648,5 @@ index 000000000..b76a7f1a2
 +MODULE_DESCRIPTION("DRM driver for the Samsung S6TUUM3 AMSA24VU01 OLED panel");
 +MODULE_LICENSE("GPL");
 -- 
-2.56.0
+2.56.1
 

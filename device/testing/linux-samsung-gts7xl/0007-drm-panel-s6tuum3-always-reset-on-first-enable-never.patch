@@ -1,7 +1,7 @@
-From 6f967c479bcb95a43db08803d54e812448c2e8f5 Mon Sep 17 00:00:00 2001
+From 2f7f0ab5d7ede9ccf032bf2832771c516ae465f3 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 10:49:17 +0700
-Subject: [PATCH 7/8] drm/panel: s6tuum3: always reset on first enable, never
+Subject: [PATCH 07/62] drm/panel: s6tuum3: always reset on first enable, never
  fail enable
 
 The panel left running by the bootloader loses its DSI link when the
@@ -16,7 +16,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 25 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c b/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c
-index b76a7f1a2..44c203c5c 100644
+index ced23c7e1..2781f9af6 100644
 --- a/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c
 +++ b/drivers/gpu/drm/panel/panel-samsung-s6tuum3.c
 @@ -14,7 +14,10 @@
@@ -92,5 +92,5 @@ index b76a7f1a2..44c203c5c 100644
  };
  module_mipi_dsi_driver(s6tuum3_driver);
 -- 
-2.56.0
+2.56.1
 

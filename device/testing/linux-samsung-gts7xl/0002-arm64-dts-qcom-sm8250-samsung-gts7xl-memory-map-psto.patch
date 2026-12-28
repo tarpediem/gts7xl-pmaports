@@ -1,8 +1,8 @@
-From faf7bc8d358c97daed3541edea4782dd01b6e5ea Mon Sep 17 00:00:00 2001
+From 8d5c54fad2f11bbbca5fd1e0e8cfb02961bf7f71 Mon Sep 17 00:00:00 2001
 From: tarpediem <tarpediem@gmail.com>
 Date: Tue, 17 Nov 2026 08:50:51 +0700
-Subject: [PATCH] arm64: dts: qcom: sm8250-samsung-gts7xl: memory map, pstore,
- USB, UFS, keys
+Subject: [PATCH 02/62] arm64: dts: qcom: sm8250-samsung-gts7xl: memory map,
+ pstore, USB, UFS, keys
 
 Describe what a first boot needs to be observable:
 
@@ -380,5 +380,5 @@ index 0c25bcb16..79122cc97 100644
 +	status = "okay";
 +};
 -- 
-2.56.0
+2.56.1
 
