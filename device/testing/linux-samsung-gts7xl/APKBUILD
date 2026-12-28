@@ -2,7 +2,7 @@
 # Kernel config based on: linux-postmarketos-qcom-sm8250 (refreshed with olddefconfig)
 pkgname=linux-samsung-gts7xl
 pkgver=7.3.11
-pkgrel=38
+pkgrel=39
 pkgdesc="Mainline kernel for Samsung Galaxy Tab S7+ 5G (gts7xl)"
 arch="aarch64"
 _carch="arm64"
@@ -106,6 +106,7 @@ source="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
 	0071-media-i2c-dw9807-vcm-skip-system-sleep-while-runtime.patch
 	0072-media-cameras-keep-the-exposure-across-sensor-mode-c.patch
 	0073-arm64-dts-qcom-sm8250-samsung-gts7xl-add-the-three-c.patch
+	0074-arm64-dts-qcom-sm8250-samsung-gts7xl-camera-rotation.patch
 	"
 builddir="$srcdir/linux-$pkgver"
 
@@ -223,4 +224,5 @@ d22feb23e1bc109fb8a1d049cae65700ec336ff4d9360001f683afa0a2e7b403e6cd1ff7b7657296
 7c738e18a5cb2c9909af6e90f2f05c0b42c9baf42cfc47bc5257967797173714bd606508de8fde425bc4494a624b86e626bea767fabaeba11ccdfa902a5616b9  0071-media-i2c-dw9807-vcm-skip-system-sleep-while-runtime.patch
 97691eb05fa2f773a39dd3dc6a8ad331bd35b1cac8bc13a8215c9c9673c7dc0e478ed28231c77fc7ac93c8ed787e83b10518ee1a1c3ef07f0a12ad7ef9ac1d99  0072-media-cameras-keep-the-exposure-across-sensor-mode-c.patch
 7e1c13de93f70744c1c6cd77ff0213a7e7b752493f570ae8c3625e152fbe5d31bd22a1e66a3bebf529ad340e5ec0d5f56943b32f8848538315175b646f68475d  0073-arm64-dts-qcom-sm8250-samsung-gts7xl-add-the-three-c.patch
+3f06ea9d51c21f8e3f297f02c1d1eb18bd80b4af18b35a77efe94481f00082ef41d54c486b99ff8e413aec532d05ec9c354c40008ccb4179e170063ba37d6202  0074-arm64-dts-qcom-sm8250-samsung-gts7xl-camera-rotation.patch
 "

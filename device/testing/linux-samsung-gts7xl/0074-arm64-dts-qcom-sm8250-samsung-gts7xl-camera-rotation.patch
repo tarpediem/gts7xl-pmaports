@@ -1,0 +1,59 @@
+From f6d801b3ee20ab76e8d9a7fdd2668e3b3fecb880 Mon Sep 17 00:00:00 2001
+From: tarpediem <tarpediem@gmail.com>
+Date: Mon, 28 Dec 2026 11:09:34 +0700
+Subject: [PATCH] arm64: dts: qcom: sm8250-samsung-gts7xl: camera rotation
+ relative to the landscape panel
+
+Applications that follow the rotation (Signal through PipeWire) turned the picture by
+a quarter: Samsung's values are relative to portrait.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi   | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi
+index 773e7b531..7a9a85a8f 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8250-samsung-gts7xl-cameras.dtsi
+@@ -107,6 +107,10 @@ csiphy3_ep: endpoint {
+ 	};
+ };
+ 
++/*
++ * rotation: the panel scans out in landscape and the three sensors are upright that
++ * way. Samsung's 90 and 270 degrees are relative to portrait.
++ */
+ &cci0 {
+ 	status = "okay";
+ };
+@@ -138,7 +142,7 @@ camera@2d {
+ 		lens-focus = <&cam_rear_focus>;
+ 
+ 		orientation = <1>;
+-		rotation = <90>;
++		rotation = <0>;
+ 
+ 		port {
+ 			cam_rear_ep: endpoint {
+@@ -169,7 +173,7 @@ camera@2d {
+ 		pinctrl-names = "default";
+ 
+ 		orientation = <0>;
+-		rotation = <270>;
++		rotation = <0>;
+ 
+ 		port {
+ 			cam_front_ep: endpoint {
+@@ -200,7 +204,7 @@ camera@10 {
+ 		pinctrl-names = "default";
+ 
+ 		orientation = <1>;
+-		rotation = <90>;
++		rotation = <0>;
+ 
+ 		port {
+ 			cam_wide_ep: endpoint {
+-- 
+2.56.1
+
